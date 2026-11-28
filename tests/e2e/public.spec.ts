@@ -48,6 +48,7 @@ test('public navigation opens property and legal pages', async ({ page }) => {
 
 test('filters by location and property type, then clears the selection', async ({ page }) => {
   await page.goto('/properties');
+  await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
   const controls = page.locator('#property-filter-fields');
   if (!(await controls.isVisible())) await page.getByRole('button', { name: 'Filter Properties' }).click();
   await expect(controls).toBeVisible();
