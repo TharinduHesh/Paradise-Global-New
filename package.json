@@ -17,7 +17,8 @@
     "test:vitest": "vitest run",
     "test:e2e": "playwright test",
     "test:lighthouse": "lhci autorun",
-    "test:release": "npm run test:types && npm run lint && npm run test:vitest && npm run build && npm run test:e2e && npm run test:lighthouse"
+    "test:release": "npm run test:types && npm run lint && npm run test:vitest && npm run build && npm run test:e2e && npm run test:lighthouse",
+    "test:visual": "playwright test -c playwright.visual.config.ts"
   },
   "dependencies": {
     "i18next": "^27.1.3",

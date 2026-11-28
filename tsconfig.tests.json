@@ -5,5 +5,5 @@
     "verbatimModuleSyntax": false,
     "erasableSyntaxOnly": false
   },
-  "include": ["tests/**/*.ts", "tests/**/*.tsx", "functions/**/*.ts", "playwright.config.ts", "vitest.config.ts"]
+  "include": ["tests/**/*.ts", "tests/**/*.tsx", "functions/**/*.ts", "playwright.config.ts", "playwright.visual.config.ts", "vitest.config.ts"]
 }

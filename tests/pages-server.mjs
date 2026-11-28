@@ -10,7 +10,7 @@ import { unstable_splitSqlQuery } from 'wrangler';
 const port = Number(process.env.PGL_TEST_PORT || 43173);
 const tls = process.env.PGL_TEST_TLS === '1';
 const site = (tls ? 'https' : 'http') + '://localhost:' + port;
-const root = resolve('dist');
+const root = resolve(process.env.PGL_TEST_ASSETS_DIR || 'dist');
 const generated = resolve('.test-build/pages-' + port);
 const recipient = 'manager@example.test';
 const mailbox = [];
@@ -19,9 +19,20 @@ const contentTypes = {
   html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', png: 'image/png',
   webp: 'image/webp', svg: 'image/svg+xml', jpg: 'image/jpeg', woff2: 'font/woff2',
 };
-const siteHeaders = Object.fromEntries((await readFile('public/_headers', 'utf8'))
-  .split(/\r?\n/).filter((line) => line.startsWith('  '))
-  .map((line) => line.trim().match(/^([^:]+):\s*(.+)$/).slice(1)));
+const assetHeaderRules = (await readFile(resolve(root, '_headers'), 'utf8'))
+  .split(/\r?\n\s*\r?\n/)
+  .map((block) => {
+    const [path, ...lines] = block.trim().split(/\r?\n/);
+    const headers = Object.fromEntries(lines.filter((line) => line.trim())
+      .map((line) => line.trim().match(/^([^:]+):\s*(.+)$/).slice(1)));
+    return { path, headers };
+  });
+
+function headersForAsset(pathname) {
+  return Object.assign({}, ...assetHeaderRules
+    .filter(({ path }) => path.endsWith('*') ? pathname.startsWith(path.slice(0, -1)) : pathname === path)
+    .map(({ headers }) => headers));
+}
 
 await mkdir(generated, { recursive: true });
 const build = spawnSync(process.execPath, [
@@ -36,7 +47,7 @@ async function assets(request) {
   const hasExtension = /\.([a-z\d]+)$/i.exec(pathname);
   const asset = resolve(root, hasExtension ? '.' + pathname : 'index.html');
   if (!asset.startsWith(root + sep)) return new Response(null, { status: 404 });
-  const headers = { ...siteHeaders, 'Content-Type': contentTypes[hasExtension?.[1] ?? 'html'] ?? 'application/octet-stream' };
+  const headers = { ...headersForAsset(pathname), 'Content-Type': contentTypes[hasExtension?.[1] ?? 'html'] ?? 'application/octet-stream' };
   try {
     const body = await readFile(asset);
     return new Response(request.method === 'HEAD' ? null : body, { headers });
