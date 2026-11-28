@@ -1,3 +1,4 @@
+import { preload } from 'react-dom';
 import coastImage from '../assets/destinations-coast.webp';
 import React from 'react';
 import { Link } from 'react-router-dom';
@@ -7,6 +8,7 @@ import { useCatalogue, viewDestination } from '../lib/catalogue';
 import { useTranslation } from 'react-i18next';
 
 const Destinations: React.FC = () => {
+  preload(coastImage, { as: 'image', fetchPriority: 'high' });
   const { t } = useTranslation();
   const destinations = useCatalogue<Record<string, unknown>>('destination').map(viewDestination);
   return (

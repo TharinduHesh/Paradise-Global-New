@@ -1,4 +1,5 @@
 import React, { useRef } from 'react';
+import { preload } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -32,6 +33,7 @@ const rise = (delay: number) => ({
 const Hero: React.FC = () => {
   const { t } = useTranslation();
   const heroImage = usePageImage('home', 'hero') || builtInHeroImage;
+  preload(heroImage, { as: 'image', fetchPriority: 'high' });
   const ready = useIntroDone();
   const reduce = useReducedMotion();
   const sectionRef = useRef<HTMLElement>(null);

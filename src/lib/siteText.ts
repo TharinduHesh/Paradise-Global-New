@@ -1,6 +1,8 @@
 import { en } from '../i18n/en';
 import { he } from '../i18n/he';
 import { pageImageDefaults } from './pageImages';
+import type { FlatText } from './textOverrides';
+export type { FlatText, TextOverrides } from './textOverrides';
 
 /**
  * Website text is edited as groups. A 'page' group is the text (and images) of one page; a 'translation' group is
@@ -30,8 +32,6 @@ export const translationGroups: TextGroup[] = [
 
 export const textGroups: Record<string, TextGroup[]> = { page: pageGroups, translation: translationGroups };
 
-export type FlatText = Record<string, string>;
-export interface TextOverrides { en?: FlatText; he?: FlatText; images?: Record<string, string> }
 
 const resources = { en: en.translation as Record<string, unknown>, he: he.translation as Record<string, unknown> };
 
@@ -50,18 +50,3 @@ export const originalText = (group: TextGroup, language: 'en' | 'he'): FlatText 
 
 export const originalImages = (group: TextGroup): Record<string, { label: string; url: string }> =>
   group.images ? pageImageDefaults[group.images] ?? {} : {};
-
-/** Turns `{ 'about.teamList.0.name': 'x' }` into `{ about: { teamList: [{ name: 'x' }] } }` for i18next. */
-export const unflatten = (flat: FlatText) => {
-  const root: Record<string, unknown> = {};
-  Object.entries(flat).forEach(([path, text]) => {
-    const parts = path.split('.');
-    let node: Record<string, unknown> = root;
-    parts.forEach((part, index) => {
-      if (index === parts.length - 1) { node[part] = text; return; }
-      node[part] ??= /^\d+$/.test(parts[index + 1]) ? [] : {};
-      node = node[part] as Record<string, unknown>;
-    });
-  });
-  return root;
-};
