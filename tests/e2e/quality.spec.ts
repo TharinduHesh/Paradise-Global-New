@@ -18,7 +18,13 @@ test('mobile menu contains keyboard focus and restores it after Escape', async (
 });
 
 test('private pages and APIs avoid caching while fingerprinted assets are immutable', async ({ page, request }) => {
+  let settingsRequests = 0;
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === '/api/settings') settingsRequests++;
+  });
   const response = await page.goto('/');
+  await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
+  await expect.poll(() => settingsRequests).toBe(1);
   const policy = await response?.headerValue('content-security-policy');
   expect(policy).toContain("style-src 'self' 'sha256-");
   expect(policy).not.toContain('unsafe-inline');

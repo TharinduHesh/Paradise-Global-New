@@ -14,7 +14,7 @@ export default defineConfig({
   snapshotPathTemplate: root + '/before/{projectName}/{arg}{ext}',
   outputDir: root + '/comparisons',
   reporter: [['list'], ['html', { outputFolder: root + '/report', open: 'never' }], ['json', { outputFile: root + '/results.json' }]],
-  expect: { toHaveScreenshot: { threshold: 0.1, maxDiffPixelRatio: 0.0005, timeout: 10_000 } },
+  expect: { timeout: 10_000, toHaveScreenshot: { threshold: 0.1, maxDiffPixelRatio: 0.0005 } },
   use: {
     ...devices['Desktop Chrome'],
     baseURL,
