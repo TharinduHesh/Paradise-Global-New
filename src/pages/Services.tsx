@@ -13,7 +13,7 @@ const Services: React.FC = () => {
   const headerImage = usePageImage('services', 'header');
   return (
     <>
-      <title>{t('nav.services')} — Paradise Global Leisures</title>
+      <title>{`${t('nav.services')} — Paradise Global Leisures`}</title>
 
       {/* Page Header */}
       <div className="relative pt-32 pb-20 bg-navy-900 overflow-hidden">

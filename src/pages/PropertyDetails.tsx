@@ -6,10 +6,12 @@ import {
   Home, Calendar
 } from 'lucide-react';
 import { properties as staticProperties } from '../data/properties';
+import { phoneHref, phoneNumbers, useCompany, whatsappHref } from '../lib/siteContent';
 import { usePublishedList } from '../lib/publishedContent';
 import type { Property } from '../types';
 import { AnimatePresence, motion } from 'motion/react';
 import Badge from '../components/ui/Badge';
+import PropertyEnquiryForm from '../components/properties/PropertyEnquiryForm';
 import { EASE_INOUT, EASE_LUXE } from '../lib/motion';
 import { useTranslation } from 'react-i18next';
 import { getLocalizedList, getLocalizedText } from '../lib/localizedContent';
@@ -18,6 +20,7 @@ import { landUnitLabel, placeName, propertyTypeLabel, rentPeriodLabel } from '..
 
 const PropertyDetails: React.FC = () => {
   const { t } = useTranslation();
+  const company = useCompany();
   const { slug } = useParams<{ slug: string }>();
   // Listings still carrying the original English get the original Hebrew where theirs is missing.
   const properties = usePublishedList<Property>('property', staticProperties.map((p) => fillHebrew('property', p.slug, p)), (item) => fillHebrew('property', item.data.slug, item.data));
@@ -65,7 +68,7 @@ const PropertyDetails: React.FC = () => {
 
   return (
     <>
-      <title>{localizedName} — Paradise Global Leisures</title>
+      <title>{`${localizedName} — Paradise Global Leisures`}</title>
 
       {/* Spacer for fixed navbar */}
       <div className="h-20 bg-navy-900" />
@@ -120,14 +123,14 @@ const PropertyDetails: React.FC = () => {
                   <>
                     <button
                       onClick={() => setActiveImage(Math.max(0, activeImage - 1))}
-                      aria-label="Previous photo"
+                      aria-label={t('property.previousPhoto')}
                       className="absolute left-3 top-1/2 z-10 -translate-y-1/2 bg-white/80 rounded-full p-2 hover:bg-white shadow-md transition-all duration-300 hover:scale-110"
                     >
                       <ArrowLeft size={18} />
                     </button>
                     <button
                       onClick={() => setActiveImage(Math.min(allImages.length - 1, activeImage + 1))}
-                      aria-label="Next photo"
+                      aria-label={t('property.nextPhoto')}
                       className="absolute right-3 top-1/2 z-10 -translate-y-1/2 bg-white/80 rounded-full p-2 hover:bg-white shadow-md transition-all duration-300 hover:scale-110"
                     >
                       <ArrowRight size={18} />
@@ -142,6 +145,9 @@ const PropertyDetails: React.FC = () => {
                   {allImages.map((img, i) => (
                     <button
                       key={i}
+                      type="button"
+                      aria-label={t('property.photoNumber', { number: i + 1 })}
+                      aria-pressed={i === activeImage}
                       onClick={() => setActiveImage(i)}
                       className={`flex-shrink-0 w-20 h-16 rounded-sm overflow-hidden border-2 transition-all duration-500 ease-luxe ${i === activeImage ? 'border-gold-500 opacity-100' : 'border-transparent opacity-60 hover:opacity-100'}`}
                     >
@@ -243,35 +249,11 @@ const PropertyDetails: React.FC = () => {
                 <h3 className="font-serif font-semibold text-navy-900 text-xl mb-2">{t('property.enquireTitle')}</h3>
                 <p className="text-gold-600 font-bold text-xl mb-5">{formatPrice()}</p>
 
-                <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); }}>
-                  <input
-                    type="text"
-                    placeholder={t('property.namePlaceholder')}
-                    className="w-full border border-beige-300 rounded-sm px-4 py-3 text-sm focus:outline-none focus:border-gold-400 focus:ring-1 focus:ring-gold-400"
-                  />
-                  <input
-                    type="email"
-                    placeholder={t('property.emailPlaceholder')}
-                    className="w-full border border-beige-300 rounded-sm px-4 py-3 text-sm focus:outline-none focus:border-gold-400 focus:ring-1 focus:ring-gold-400"
-                  />
-                  <input
-                    type="tel"
-                    placeholder={t('property.phonePlaceholder')}
-                    className="w-full border border-beige-300 rounded-sm px-4 py-3 text-sm focus:outline-none focus:border-gold-400 focus:ring-1 focus:ring-gold-400"
-                  />
-                  <textarea
-                    rows={4}
-                    placeholder={t('property.messagePlaceholder', { name: localizedName })}
-                    className="w-full border border-beige-300 rounded-sm px-4 py-3 text-sm focus:outline-none focus:border-gold-400 focus:ring-1 focus:ring-gold-400 resize-none"
-                  />
-                  <button type="submit" className="btn-primary w-full justify-center">
-                    {t('property.sendEnquiry')} <ArrowRight size={16} />
-                  </button>
-                </form>
+                <PropertyEnquiryForm key={property.slug} property={property} localizedName={localizedName} />
 
                 <div className="flex gap-3 mt-4">
                   <a
-                    href={`https://wa.me/94770000000?text=${encodeURIComponent(`I'm interested in ${localizedName}`)}`}
+                    href={whatsappHref(company.whatsapp, `I'm interested in ${localizedName}`)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-green-500 text-white text-sm font-semibold rounded-md hover:bg-green-600 transition-colors"
@@ -279,7 +261,7 @@ const PropertyDetails: React.FC = () => {
                     <MessageCircle size={15} /> WhatsApp
                   </a>
                   <a
-                    href="tel:+94770000000"
+                    href={phoneHref(phoneNumbers(company.phone)[0] || company.phone)}
                     className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-navy-900 text-white text-sm font-semibold rounded-md hover:bg-navy-800 transition-colors"
                   >
                     <Phone size={15} /> {t('property.call')}

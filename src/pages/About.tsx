@@ -51,7 +51,7 @@ const About: React.FC = () => {
   const teamImages = [usePageImage('about', 'team0'), usePageImage('about', 'team1'), usePageImage('about', 'team2'), usePageImage('about', 'team3')];
   return (
     <>
-      <title>{t('about.title')} — Paradise Global Leisures</title>
+      <title>{`${t('about.title')} — Paradise Global Leisures`}</title>
 
       {/* Page Header */}
       <div className="relative pt-32 pb-20 bg-navy-900 overflow-hidden">

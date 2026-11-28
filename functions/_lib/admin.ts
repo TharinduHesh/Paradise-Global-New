@@ -93,7 +93,7 @@ export const createSession = async (env: AdminEnv, userId: string) => {
   await env.DB.batch([
     // Housekeeping: expired sessions are useless, so they are removed instead of piling up.
     env.DB.prepare("DELETE FROM admin_sessions WHERE expires_at <= datetime('now')"),
-    env.DB.prepare('INSERT INTO admin_sessions (id, user_id, token_hash, expires_at) VALUES (?, ?, ?, datetime("now", ?))')
+    env.DB.prepare("INSERT INTO admin_sessions (id, user_id, token_hash, expires_at) VALUES (?, ?, ?, datetime('now', ?))")
       .bind(randomId(), userId, await sha256(token), `+${SESSION_SECONDS} seconds`),
   ]);
   return token;

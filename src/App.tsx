@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import i18n from './i18n';
@@ -14,14 +14,15 @@ import PropertyDetails from './pages/PropertyDetails';
 import ServiceDetail from './pages/ServiceDetail';
 import Destinations from './pages/Destinations';
 import Contact from './pages/Contact';
-import AdminApp from './pages/Admin';
-import PrivacyPolicy from './pages/PrivacyPolicy';
-import TermsOfService from './pages/TermsOfService';
 import MaintenancePage from './pages/Maintenance';
 import Projects from './pages/Projects';
 import Reviews from './pages/Reviews';
 import ReviewModeration from './pages/ReviewModeration';
 import { SiteContentProvider } from './lib/siteContent';
+
+const AdminApp = lazy(() => import('./pages/Admin'));
+const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
+const TermsOfService = lazy(() => import('./pages/TermsOfService'));
 
 type MaintenanceSettings = { enabled: boolean; design?: string; message: string; reopeningAt?: string };
 type CompanySettings = { email?: string; phone?: string; whatsapp?: string; facebook?: string; instagram?: string };
@@ -44,8 +45,8 @@ const SitePages: React.FC = () => {
         <Route path="/contact" element={<Contact />} />
         <Route path="/projects" element={<Projects />} />
         <Route path="/reviews" element={<Reviews />} />
-        <Route path="/privacy-policy" element={<PrivacyPolicy />} />
-        <Route path="/terms-of-service" element={<TermsOfService />} />
+        <Route path="/privacy-policy" element={<Suspense fallback={null}><PrivacyPolicy /></Suspense>} />
+        <Route path="/terms-of-service" element={<Suspense fallback={null}><TermsOfService /></Suspense>} />
         {/* 404 */}
         <Route path="*" element={
           <div className="min-h-screen flex items-center justify-center bg-beige-50">
@@ -101,7 +102,7 @@ const App: React.FC = () => {
 
   return (
     <Routes>
-      <Route path="/admin/*" element={<AdminApp />} />
+      <Route path="/admin/*" element={<Suspense fallback={<div role="status" className="flex min-h-screen items-center justify-center text-slate-500">Loading admin...</div>}><AdminApp /></Suspense>} />
       {/* Utility page for the email approve/reject links: no site header, footer or navigation; works during maintenance. */}
       <Route path="/review-moderation" element={<ReviewModeration />} />
       <Route path="*" element={<SiteContentProvider><Layout><SitePages /></Layout></SiteContentProvider>} />

@@ -1,0 +1,9 @@
+﻿{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "types": ["node", "vite/client"],
+    "verbatimModuleSyntax": false,
+    "erasableSyntaxOnly": false
+  },
+  "include": ["tests/**/*.ts", "tests/**/*.tsx", "functions/**/*.ts", "playwright.config.ts", "vitest.config.ts"]
+}

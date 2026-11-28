@@ -1,0 +1,28 @@
+﻿env:
+  contexts:
+    - name: Recorded local traffic
+      urls:
+        - http://localhost:43173
+  parameters:
+    failOnError: true
+    failOnWarning: false
+    progressToStdout: true
+
+jobs:
+  - type: passiveScan-config
+    parameters:
+      scanOnlyInScope: false
+  - type: import
+    parameters:
+      type: har
+      fileName: ./test-artifacts/zap/public-traffic.har
+      # The HAR import job uses recorded responses by default.
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: ./test-artifacts/zap
+      reportFile: passive
+      reportTitle: Paradise Global Leisures passive security review

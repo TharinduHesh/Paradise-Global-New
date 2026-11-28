@@ -134,16 +134,14 @@ export const onRequestPost = async (context: Context) => {
       return fail('Complete the security check and try again.', 403);
     }
     // The same review sent again (a double click, a resubmitted form) is accepted without saving or emailing twice.
-    const duplicate = await env.DB.prepare(`SELECT id FROM customer_reviews
-      WHERE email = ? AND message = ? AND created_at > datetime('now', '-30 days') LIMIT 1`).bind(clean.email, clean.message).first();
-    if (duplicate) return json({ ok: true, duplicate: true });
-
     // There is deliberately no per-visitor submission limit; nothing is shown publicly until a manager approves it.
     stored = await env.DB.prepare(`INSERT INTO customer_reviews (name, email, country, service, rating, message, status)
-      VALUES (?, ?, ?, ?, ?, ?, 'pending') RETURNING id, created_at`)
+      SELECT ?1, ?2, ?3, ?4, ?5, ?6, 'pending' WHERE NOT EXISTS (
+        SELECT 1 FROM customer_reviews WHERE email = ?2 AND message = ?6 AND created_at > datetime('now', '-30 days')
+      ) RETURNING id, created_at`)
       .bind(clean.name, clean.email, clean.country, service, rating, clean.message)
       .first<{ id: number; created_at: string }>();
-    if (!stored) throw new Error('The database did not return the saved review.');
+    if (!stored) return json({ ok: true, duplicate: true });
   } catch (error) {
     console.error('Unable to save review:', error instanceof Error ? error.message : error);
     return fail('Unable to save your review. Please try again later.', 500);

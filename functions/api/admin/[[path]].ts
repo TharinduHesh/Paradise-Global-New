@@ -101,14 +101,14 @@ const login = async (context: AdminContext) => {
     if (weakNewPassword) return changeRequired(weakNewPassword, 400);
     if (body.newPassword === body.password) return changeRequired('Choose a new password that is different from the current one.', 400);
     await context.env.DB.batch([
-      context.env.DB.prepare('UPDATE admin_users SET password_hash = ?, updated_at = datetime("now") WHERE id = ?').bind(await hashPassword(body.newPassword), user.id),
+      context.env.DB.prepare("UPDATE admin_users SET password_hash = ?, updated_at = datetime('now') WHERE id = ?").bind(await hashPassword(body.newPassword), user.id),
       context.env.DB.prepare('DELETE FROM admin_sessions WHERE user_id = ?').bind(user.id),
     ]);
     await logActivity(context.env, user.id, 'replace_weak_password', 'user', user.id);
   }
   await context.env.DB.batch([ipKey, accountKey].map((key) => context.env.DB.prepare('DELETE FROM admin_login_attempts WHERE key = ?').bind(key)));
   const token = await createSession(context.env, user.id);
-  await context.env.DB.prepare('UPDATE admin_users SET last_login_at = datetime("now") WHERE id = ?').bind(user.id).run();
+  await context.env.DB.prepare("UPDATE admin_users SET last_login_at = datetime('now') WHERE id = ?").bind(user.id).run();
   await logActivity(context.env, user.id, 'login', 'session');
   // The signed-in user's details are fetched afterwards from /api/admin/me.
   return json({ ok: true }, { headers: { 'Set-Cookie': cookie(token, SESSION_SECONDS) } });
@@ -291,14 +291,14 @@ export const onRequest = async (context: { request: Request; env: AdminEnv }) =>
     if (path === 'content/reorder' && context.request.method === 'POST') {
       const body = await readJson<{ contentType?: string; ids?: string[] }>(context.request);
       if (!body?.contentType || !Array.isArray(body.ids) || !body.ids.length || body.ids.some((id) => typeof id !== 'string')) return error('Content type and ordered ids are required.');
-      await context.env.DB.batch(body.ids.map((id, index) => context.env.DB.prepare('UPDATE content_items SET sort_order = ?, updated_at = datetime("now") WHERE id = ? AND content_type = ?').bind(index + 1, id, body.contentType)));
+      await context.env.DB.batch(body.ids.map((id, index) => context.env.DB.prepare("UPDATE content_items SET sort_order = ?, updated_at = datetime('now') WHERE id = ? AND content_type = ?").bind(index + 1, id, body.contentType)));
       await logActivity(context.env, user.id, 'reorder', 'content', undefined, { type: body.contentType });
       return json({ ok: true });
     }
     if (path === 'content/publish' && context.request.method === 'POST') {
       const body = await readJson<{ id: string; published: boolean }>(context.request);
       if (!body?.id) return error('Content id is required.');
-      await context.env.DB.prepare('UPDATE content_items SET is_published = ?, updated_at = datetime("now") WHERE id = ?').bind(body.published ? 1 : 0, body.id).run();
+      await context.env.DB.prepare("UPDATE content_items SET is_published = ?, updated_at = datetime('now') WHERE id = ?").bind(body.published ? 1 : 0, body.id).run();
       await logActivity(context.env, user.id, body.published ? 'publish' : 'unpublish', 'content', body.id);
       return json({ ok: true });
     }
@@ -324,7 +324,7 @@ export const onRequest = async (context: { request: Request; env: AdminEnv }) =>
       }
       const maintenance = body.key === 'maintenance' ? body.value as { enabled?: unknown } : null;
       if (maintenance && typeof maintenance.enabled !== 'boolean') return error('Invalid maintenance state.');
-      const write = context.env.DB.prepare('INSERT INTO site_settings (key, value_json, updated_by, updated_at) VALUES (?, ?, ?, datetime("now")) ON CONFLICT(key) DO UPDATE SET value_json = ?, updated_by = ?, updated_at = datetime("now")')
+      const write = context.env.DB.prepare("INSERT INTO site_settings (key, value_json, updated_by, updated_at) VALUES (?, ?, ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value_json = ?, updated_by = ?, updated_at = datetime('now')")
         .bind(body.key, JSON.stringify(body.value), user.id, JSON.stringify(body.value), user.id);
       await context.env.DB.batch([write, context.env.DB.prepare(`INSERT INTO admin_activity
         (id, user_id, action, entity_type, entity_id, details_json) VALUES (?, ?, ?, 'setting', ?, ?)`)
@@ -338,7 +338,7 @@ export const onRequest = async (context: { request: Request; env: AdminEnv }) =>
       const weakPassword = passwordProblem(body.newPassword, user);
       if (weakPassword || typeof body.newPassword !== 'string') return error(weakPassword ?? 'A new password is required.');
       if (body.newPassword === body.currentPassword) return error('Choose a new password that is different from the current one.');
-      await context.env.DB.prepare('UPDATE admin_users SET password_hash = ?, updated_at = datetime("now") WHERE id = ?').bind(await hashPassword(body.newPassword), user.id).run();
+      await context.env.DB.prepare("UPDATE admin_users SET password_hash = ?, updated_at = datetime('now') WHERE id = ?").bind(await hashPassword(body.newPassword), user.id).run();
       await context.env.DB.prepare('DELETE FROM admin_sessions WHERE user_id = ?').bind(user.id).run();
       await logActivity(context.env, user.id, 'change_password', 'user', user.id);
       return new Response(null, { status: 204, headers: await clearSession(context.env, context.request) });
