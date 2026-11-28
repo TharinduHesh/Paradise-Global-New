@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Check, EyeOff, Globe, Mail, MessageSquareReply, Search, Send, Star, Trash2, X } from 'lucide-react';
-import { api, Header, inputClass } from '../components/admin/adminUi';
+import { api } from '../lib/adminApi';
+import { Header } from '../components/admin/adminUi';
+import { inputClass } from '../components/admin/fields';
 import { reviewActions, reviewLimits, reviewServices, reviewStatuses, parseDbDate, type ReviewAction, type ReviewService, type ReviewStatus } from '../lib/reviews';
 
 type AdminReview = {

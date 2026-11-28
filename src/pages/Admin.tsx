@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useRef, useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import {
   Activity, BarChart3, ClipboardList, FileText, LogOut, Menu,
@@ -10,7 +10,10 @@ import i18n from '../i18n';
 import MaintenancePage from './Maintenance';
 import { adminHome, adminSections, canAccessAdminPage, defaultStaffPermissions, isAdministrator, manageableRoles, staffPermissions, websiteManagementPath, websiteSections, type AccessUser, type Role, type StaffPermission } from '../lib/adminAccess';
 import { enquiryCategories, type EnquiryCategory } from '../lib/enquiryCategories';
-import { api, ApiError, Header, inputClass } from '../components/admin/adminUi';
+import { api, ApiError } from '../lib/adminApi';
+import { useDialogFocus } from '../lib/useDialogFocus';
+import { Header } from '../components/admin/adminUi';
+import { inputClass } from '../components/admin/fields';
 import WebsiteManagement from './AdminWebsite';
 import ReviewManagement from './AdminReviews';
 import { Turnstile } from '../components/ui/Turnstile';
@@ -216,6 +219,9 @@ const Enquiries: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
   const [saving, setSaving] = useState(false);
+  const enquiryDialog = useRef<HTMLElement>(null);
+  const enquiryOpener = useRef<HTMLButtonElement>(null);
+  useDialogFocus(enquiryDialog, Boolean(selected), () => { if (!saving) setSelected(null); }, enquiryOpener);
   const selectedId = selected?.id;
   const query = new URLSearchParams(filters).toString();
 
@@ -308,7 +314,7 @@ const Enquiries: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
         <thead className="bg-slate-50 text-slate-600"><tr>{['Enquirer', 'Type', 'Status', 'Assigned to', 'Received', ...(canEdit ? [''] : [])].map((label, index) =>
           <th key={index} className="px-4 py-3">{label || <span className="sr-only">Actions</span>}</th>)}</tr></thead>
         <tbody className="divide-y divide-slate-100">{items.map((item) => <tr key={item.id}>
-          <td className="px-4 py-3"><button onClick={() => select(item)} className="font-semibold text-[#0a1628] underline">{item.name}</button><p>{item.email}</p></td>
+          <td className="px-4 py-3"><button onClick={(event) => { enquiryOpener.current = event.currentTarget; void select(item); }} className="font-semibold text-[#0a1628] underline">{item.name}</button><p>{item.email}</p></td>
           <td className="px-4 py-3">{enquiryCategories[item.category]}</td>
           <td className="px-4 py-3"><span className={`rounded-full px-2 py-1 ${statusClass[item.status] ?? statusClass.new}`}>{item.status.replace('_', ' ')}</span></td>
           <td className="px-4 py-3">{item.assignee ?? 'Unassigned'}</td>
@@ -325,7 +331,7 @@ const Enquiries: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
       <button disabled={!hasMore} onClick={() => setPage(page + 1)} className="disabled:opacity-40">Next</button>
     </div>}
     {selected && <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0a1628]/50 p-4">
-      <section role="dialog" aria-modal="true" aria-labelledby="enquiry-title" className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl bg-white p-6">
+      <section ref={enquiryDialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="enquiry-title" className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl bg-white p-6">
         <div className="mb-4 flex justify-between"><h2 id="enquiry-title" className="font-serif text-2xl font-bold">{selected.name}</h2>
           <button disabled={saving} onClick={() => setSelected(null)} aria-label="Close enquiry"><X size={20} /></button></div>
         <div className="space-y-2 text-sm">
@@ -369,7 +375,7 @@ const MaintenancePreview: React.FC = () => {
   useEffect(() => {
     api<{ settings: Record<string, Record<string, unknown>> }>('settings')
       .then((r) => {
-        setMaintenance((r.settings.maintenance ?? maintenance) as typeof maintenance);
+        setMaintenance((current) => (r.settings.maintenance ?? current) as typeof current);
         setCompany((r.settings.company ?? {}) as typeof company);
       })
       .catch(console.error);
@@ -564,7 +570,16 @@ const AdminApp: React.FC = () => {
   const navigate = useNavigate();
   const [user, setUser] = useState<User | null>(null);
   const [open, setOpen] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [checkedPath, setCheckedPath] = useState<string | null>(null);
+  const pathname = location.pathname;
+  const [previousPath, setPreviousPath] = useState(pathname);
+  const loginPage = pathname.toLowerCase().replace(/\/+$/, '') === '/admin/login';
+  const loading = !loginPage && checkedPath !== pathname;
+  if (previousPath !== pathname) {
+    setPreviousPath(pathname);
+    setCheckedPath(null);
+    if (loginPage) setUser(null);
+  }
 
   useEffect(() => {
     document.documentElement.lang = 'en';
@@ -578,17 +593,14 @@ const AdminApp: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (location.pathname.toLowerCase().replace(/\/+$/, '') === '/admin/login') {
-      setLoading(false);
-      setUser(null);
-      return;
-    }
-    setLoading(true);
-    api<{ user: User }>('me')
-      .then((r) => setUser(r.user))
-      .catch(() => setUser(null))
-      .finally(() => setLoading(false));
-  }, [location.pathname]);
+    if (loginPage) return;
+    const controller = new AbortController();
+    api<{ user: User }>('me', { signal: controller.signal })
+      .then((result) => { if (!controller.signal.aborted) setUser(result.user); })
+      .catch(() => { if (!controller.signal.aborted) setUser(null); })
+      .finally(() => { if (!controller.signal.aborted) setCheckedPath(pathname); });
+    return () => controller.abort();
+  }, [loginPage, pathname]);
   useEffect(() => {
     if (!user) return undefined;
     const timer = window.setTimeout(() => {
@@ -602,7 +614,7 @@ const AdminApp: React.FC = () => {
     return () => window.clearTimeout(timer);
   }, [user, navigate]);
   if (loading) return <div className="flex min-h-screen items-center justify-center text-slate-500">Loading admin...</div>;
-  if (!user) return <Login onAuthenticated={(authenticatedUser) => setUser(authenticatedUser)} />;
+  if (loginPage || !user) return <Login onAuthenticated={(authenticatedUser) => setUser(authenticatedUser)} />;
   const path = location.pathname.replace(/\/+$/, '').toLowerCase();
   if (!canAccessAdminPage(user, path)) return <Navigate to={adminHome(user)} replace />;
 

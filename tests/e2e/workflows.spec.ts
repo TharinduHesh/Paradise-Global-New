@@ -55,6 +55,17 @@ test('contact and property enquiry forms submit to the Pages API and appear in t
   await signIn(page, 'admin');
   await page.goto('/admin/enquiries');
   for (const reference of refs) await expect(page.getByText(reference, { exact: true }).first()).toBeVisible();
+  const opener = page.getByRole('button', { name: refs[0], exact: true });
+  await opener.press('Enter');
+  const dialog = page.getByRole('dialog', { name: refs[0], exact: true });
+  await expect(dialog).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(dialog.getByRole('button', { name: 'Delete enquiry' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(dialog.getByRole('button', { name: 'Close enquiry' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(opener).toBeFocused();
 });
 
 test('anonymous customers and managers are blocked from restricted pages and APIs', async ({ page, request }) => {

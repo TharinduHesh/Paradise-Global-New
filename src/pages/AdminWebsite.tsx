@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowDown, ArrowLeft, ArrowUp, ImageOff, Plus, RotateCcw, Search } from 'lucide-react';
-import { api, Header, inputClass } from '../components/admin/adminUi';
+import { api } from '../lib/adminApi';
+import { Header } from '../components/admin/adminUi';
+import { inputClass } from '../components/admin/fields';
 import { translateToHebrew } from '../components/admin/autoTranslate';
 import { websiteSections } from '../lib/adminAccess';
 import { blankValue, contentSchemas, slugify, type FieldDef, type TypeSchema } from '../lib/contentSchemas';
