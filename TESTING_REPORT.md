@@ -2,7 +2,40 @@
 
 28 November 2026 · Isolated local verification
 
-## Release assessment
+## Phase 2 release assessment
+
+**NOT READY.** The approved palette leaves confirmed normal-text contrast failures. The release also needs an authorized Cloudflare staging run and verification of the mandatory deployment check. This audit concerns the local branch `phase-2/production-readiness` based on the verified Phase 1 commit `50ad982`.
+
+### What changed
+
+- **Performance.** Split secondary public pages by route and begin loading the destination during the existing exit transition. Coalesce the two simultaneous public settings requests while preserving the existing no-store behavior. Add connection hints for the existing font providers and preload the existing homepage and destination images at high priority. Serve Vite's fingerprinted assets with an immutable browser-cache policy. Existing artwork files, fonts, animations, layout, and content order are preserved. The bundled stylesheet still carries shared page rules. Further CSS deletion requires evidence that it leaves all routes and interactive states intact.
+- **Accessibility.** The existing mobile menu and enquiry dialog receive focus on open, contain keyboard navigation, close on Escape where the existing action allows closing, and restore focus to the opener. Existing labels and gallery controls were exercised. Axe includes WCAG 2.2 AA rules. Serious contrast findings remain visible in the reports. The site owner declined foreground color changes. Physical devices and assistive technology were outside the local verification environment.
+- **Security.** Limit inline CSS to a hash of the existing startup style. Keep the existing Google Fonts integration and Turnstile origins. Mark staff sign-in and review moderation HTML as no-store and remove referrer information on those paths. Use own-property checks and reject reserved paths when applying catalogue text overrides. Existing authentication, cookie attributes, role boundaries, session expiry, CSRF protections and approval flow remain under regression coverage.
+- **Remaining CSP exposure.** Approved CMS image fields still accept arbitrary HTTPS image origins. Narrowing that policy requires an inventory and validation of the domains staff use in the active catalogue. An experimental direct link to Google's stylesheet surfaced an additional ZAP SRI warning and was removed. The final passive report covers the restored font-loading method.
+- **Cloudflare and deployment.** The local Pages runner used a fresh in-memory D1 database, synthetic users, and mocked Turnstile and Resend. An approved remote staging URL and test mailbox are still needed to verify actual bindings, email delivery, Turnstile, edge headers and read-only load. The local Git branch is separate from `master`. The Cloudflare production branch and GitHub ruleset still need verification through authorized account access.
+- **CI and artifacts.** GitHub Actions runs TypeScript, Oxlint, Vitest, build, Playwright with Axe, and Lighthouse. It now fails on lint warnings. Critical Axe violations remain gated. The 90-point Lighthouse target stays visible as a warning because performance changes that would alter the approved appearance require approval. The standard build outputs static application assets under `dist/`. Test servers, fixture accounts, fake mailboxes, HARs and private test artifacts remain outside that deployment directory. See the [deployment protection steps](tests/README.md#protecting-the-deployment-branch).
+
+### Local verification evidence
+
+The mobile Lighthouse comparison uses the same 13 routes, browser settings, localhost topology and three cold visits per route for each build. The figures are per-metric medians from lab data. Field INP and production latency remain unmeasured. The existing intro and entrance animation durations were kept. Lab scores can still vary with browser load and third-party response timing.
+
+The visual audit uses the same Chromium build, replayed public fonts and images, and corresponding full-page screenshots at 1440, 820 and 390 CSS pixels. It includes English and selected Hebrew RTL views. The release workflows also exercise animations with reduced-motion disabled, which checks behavior outside the settled visual snapshots.
+
+### Phase 2 reports
+
+- [Before Lighthouse samples](test-artifacts/phase2/lighthouse-before/manifest.json)
+- [After Lighthouse samples](test-artifacts/phase2/lighthouse-after/manifest.json)
+- [Before screenshots](test-artifacts/phase2/visual/before/)
+- [After screenshots](test-artifacts/phase2/visual/after/)
+- [Playwright visual comparison](test-artifacts/phase2/visual/report/index.html)
+- [Playwright release checks](test-artifacts/phase2/release/playwright/index.html)
+- [Vitest release checks](test-artifacts/phase2/release/vitest/index.html)
+- [Final passive ZAP report](test-artifacts/phase2/zap/passive.html)
+- [Local k6 results](test-artifacts/phase2/k6.json)
+
+## Phase 1 verification record
+
+### Release assessment
 
 The test environment used compiled Cloudflare Pages Functions, an in-memory D1 database created from checked-in migrations, and synthetic accounts and submissions. Resend and Turnstile were mocked. Browser tests blocked other origins. Lighthouse could fetch the site's existing public images and fonts. All load requests went to loopback, and ZAP analyzed saved traffic without replaying requests. No production customer data, production reviews, email delivery, or deployment was involved.
 

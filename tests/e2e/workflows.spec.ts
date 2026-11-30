@@ -68,6 +68,34 @@ test('contact and property enquiry forms submit to the Pages API and appear in t
   await expect(opener).toBeFocused();
 });
 
+test.describe('admin activity timestamps', () => {
+  test.use({ timezoneId: 'America/New_York' });
+
+  test('shows Sri Lanka time across midnight in Recent Activity and Activity Logs', async ({ page }) => {
+    const activity = [{
+      id: 'activity-fixture', user_name: 'Test Admin', action: 'login', entity_type: 'session',
+      entity_id: null, created_at: '2026-11-30 21:15:30',
+    }];
+    await page.route('**/api/admin/me', (route) => route.fulfill({
+      json: { user: { id: 'test-admin', email: 'admin@example.test', name: 'Test Admin', role: 'admin' } },
+    }));
+    await page.route('**/api/admin/dashboard', (route) => route.fulfill({ json: { metrics: {}, activity } }));
+    await page.route('**/api/admin/activity', (route) => route.fulfill({ json: { activity } }));
+
+    await page.goto('/admin');
+    await expect(page.getByRole('heading', { name: 'Recent activity' })).toBeVisible();
+    const timestamp = page.locator('time');
+    const expected = '1 Dec 2026, 02:45:30 (Sri Lanka time)';
+    await expect(timestamp).toHaveText(expected);
+    await expect(timestamp).toHaveAttribute('datetime', '2026-11-30T21:15:30.000Z');
+
+    await page.getByRole('link', { name: 'Activity Logs' }).click();
+    await expect(page.getByRole('heading', { name: 'Activity Logs' })).toBeVisible();
+    await expect(timestamp).toHaveText(expected);
+    await expect(timestamp).toHaveAttribute('datetime', '2026-11-30T21:15:30.000Z');
+  });
+});
+
 test('anonymous customers and managers are blocked from restricted pages and APIs', async ({ page, request }) => {
   await page.goto('/admin/reviews');
   await expect(page).toHaveURL(/\/admin\/login$/);

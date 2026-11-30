@@ -1,4 +1,5 @@
 import { builtInContent } from './builtInContent';
+import { legacyDevelopmentFeaturesHe } from '../data/hebrewContent';
 
 /**
  * Fills in missing Hebrew for catalogue records that still carry the website's original English.
@@ -7,7 +8,7 @@ import { builtInContent } from './builtInContent';
  * `<field>_he` the original record translates, this uses the original Hebrew only when:
  * - the record's own Hebrew is missing (blank, or a list with untranslated entries), and
  * - the record's English for that field is still exactly the original English.
- * So anything an admin has written or edited is never replaced.
+ * It also updates the original mixed-language Development Solutions labels in older catalogue records.
  */
 
 const HEBREW = /[֐-׿]/;
@@ -34,6 +35,13 @@ export function fillHebrew<T extends object>(type: string, slug: string, data: T
     if (english === undefined || !same(english, originalEnglish)) continue;
     filled ??= { ...record };
     filled[key] = hebrew;
+  }
+  if (type === 'service' && slug === 'plan-approvals') {
+    const features = (filled ?? record).features_he;
+    if (Array.isArray(features) && features.some((feature) => legacyDevelopmentFeaturesHe.has(feature))) {
+      filled ??= { ...record };
+      filled.features_he = features.map((feature) => legacyDevelopmentFeaturesHe.get(feature) ?? feature);
+    }
   }
   return (filled ?? data) as T;
 }

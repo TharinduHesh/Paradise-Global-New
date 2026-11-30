@@ -1,6 +1,7 @@
 ﻿import type { Page } from '@playwright/test';
 import { properties } from '../../src/data/properties';
 import { services } from '../../src/data/services';
+import { builtInContent } from '../../src/lib/builtInContent';
 import { expect, test } from '../fixtures/browser';
 
 const property = properties[0];
@@ -36,6 +37,46 @@ test('navigation switches to Hebrew and keeps RTL on reload', async ({ page }) =
   await noOverflow(page);
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+});
+
+test('About shows the statistics strip only in English', async ({ page }) => {
+  await page.goto('/about');
+  const englishStat = page.getByText('Service Divisions', { exact: true });
+  await expect(englishStat).toBeVisible();
+
+  const switchLanguage = page.locator('button[lang=he]:visible').first();
+  if (!(await switchLanguage.isVisible())) await page.getByRole('button', { name: /toggle menu/i }).first().click();
+  await switchLanguage.click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'he');
+  await expect(englishStat).toHaveCount(0);
+  await expect(page.getByText('שביעות רצון לקוחות', { exact: true })).toHaveCount(0);
+});
+
+test('Hebrew Development Solutions shows fully translated features for older catalogue content', async ({ page }) => {
+  const service = builtInContent.service.find(({ slug }) => slug === 'plan-approvals')!;
+  const customFeature = 'ליווי אישי בהגשת בקשות';
+  await page.addInitScript(() => localStorage.setItem('pgl-language', 'he'));
+  await page.route('**/api/content?type=service', (route) => route.fulfill({ json: {
+    managed: true,
+    items: [{
+      ...service, id: 'saved-plan-approvals', data: {
+        ...service.data,
+        features_he: [
+          'תיאום מול ה־UDA והרשויות המקומיות',
+          'בטיחות אש ותעודת התאמה (COC)',
+          'הגשות לעירייה, למועצה העירונית ולמועצה האזורית (Pradeshiya Sabha)',
+          customFeature,
+        ],
+      },
+    }],
+  } }));
+
+  await page.goto('/services');
+  await expect(page.getByText(customFeature, { exact: true })).toBeVisible();
+  await expect(page.getByText('תיאום מול הרשות לפיתוח עירוני והרשויות המקומיות', { exact: true })).toBeVisible();
+  await expect(page.getByText('בטיחות אש ותעודת התאמה', { exact: true })).toBeVisible();
+  await expect(page.getByText('הגשת בקשות לעירייה, למועצה העירונית ולמועצה האזורית', { exact: true })).toBeVisible();
+  await expect(page.getByText(/\b(?:UDA|COC|Pradeshiya Sabha)\b/)).toHaveCount(0);
 });
 
 test('public navigation opens property and legal pages', async ({ page }) => {
