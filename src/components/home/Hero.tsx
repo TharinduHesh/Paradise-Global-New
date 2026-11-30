@@ -55,7 +55,7 @@ const Hero: React.FC = () => {
   ];
 
   return (
-    <section ref={sectionRef} data-motion="manual" className="relative min-h-screen flex items-center overflow-hidden bg-navy-950">
+    <section ref={sectionRef} data-motion="manual" className="relative min-h-screen supports-[min-height:100svh]:min-h-svh flex items-center overflow-hidden bg-navy-950">
       {/* Background: parallax layer → diagonal reveal → entrance zoom → endless Ken Burns drift */}
       <motion.div className="absolute inset-0 will-change-transform" style={{ y: reduce ? 0 : backgroundY }}>
         <motion.div

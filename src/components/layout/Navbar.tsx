@@ -137,8 +137,10 @@ const Navbar: React.FC = () => {
 
   // Solid background once the page moves; tuck the bar away while reading down, bring it back on scroll up.
   const { scrollY } = useScroll();
+  const restoringScroll = useRef(false);
   useMotionValueEvent(scrollY, 'change', (y) => {
     const previous = scrollY.getPrevious() ?? 0;
+    if (restoringScroll.current) { restoringScroll.current = false; setIsScrolled(y > 40); return; }
     setIsScrolled(y > 40);
     if (y > 480 && y > previous + 6) setHidden(true);
     else if (y < previous - 6 || y <= 480) setHidden(false);
@@ -154,12 +156,27 @@ const Navbar: React.FC = () => {
   }
 
   // Full-screen menu: lock page scroll, close on Escape and hand focus back to the toggle.
+  // iOS Safari ignores overflow:hidden on <html> for touch scrolling, so the body is pinned in place instead.
   useEffect(() => {
     if (!mobileOpen) return;
     const root = document.documentElement;
-    const previousOverflow = root.style.overflow;
+    const { body } = document;
+    const top = window.scrollY;
+    const previous = { overflow: root.style.overflow, position: body.style.position, top: body.style.top, width: body.style.width };
     root.style.overflow = 'hidden';
-    return () => { root.style.overflow = previousOverflow; };
+    body.style.position = 'fixed';
+    body.style.top = `-${top}px`;
+    body.style.width = '100%';
+    return () => {
+      root.style.overflow = previous.overflow;
+      body.style.position = previous.position;
+      body.style.top = previous.top;
+      body.style.width = previous.width;
+      if (top > 0) {
+        restoringScroll.current = true;
+        window.scrollTo({ top, behavior: 'instant' });
+      }
+    };
   }, [mobileOpen]);
 
   const solid = isScrolled || !isHome || mobileOpen;
