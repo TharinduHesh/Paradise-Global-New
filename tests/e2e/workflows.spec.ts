@@ -76,13 +76,10 @@ test.describe('admin activity timestamps', () => {
       id: 'activity-fixture', user_name: 'Test Admin', action: 'login', entity_type: 'session',
       entity_id: null, created_at: '2026-11-30 21:15:30',
     }];
-    await page.route('**/api/admin/me', (route) => route.fulfill({
-      json: { user: { id: 'test-admin', email: 'admin@example.test', name: 'Test Admin', role: 'admin' } },
-    }));
     await page.route('**/api/admin/dashboard', (route) => route.fulfill({ json: { metrics: {}, activity } }));
     await page.route('**/api/admin/activity', (route) => route.fulfill({ json: { activity } }));
 
-    await page.goto('/admin');
+    await signIn(page, 'admin');
     await expect(page.getByRole('heading', { name: 'Recent activity' })).toBeVisible();
     const timestamp = page.locator('time');
     const expected = '1 Dec 2026, 02:45:30 (Sri Lanka time)';
