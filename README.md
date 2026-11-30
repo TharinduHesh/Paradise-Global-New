@@ -45,7 +45,7 @@ The website is designed to give visitors a premium, trustworthy experience while
 
 ## Requirements
 
-- Node.js 18 or newer
+- Node.js 22.12 or newer
 - npm
 - A Cloudflare account with a D1 database for contact form submissions
 
@@ -97,10 +97,10 @@ Before using the contact form in production:
    ```
 
 3. Replace `database_id` in `wrangler.toml` with the returned database ID.
-4. Apply the schema:
+4. Apply the versioned migrations to the database you are setting up:
 
    ```bash
-   npx wrangler d1 execute paradise-global-leisures --remote --file=./schema.sql
+   npx wrangler d1 migrations apply paradise-global-leisures --remote
    ```
 
 5. Add the D1 binding in Cloudflare Pages using the binding name `DB`.
@@ -194,7 +194,7 @@ Then open `http://localhost:8788/admin/login`. `npm run dev` on port 5173 only s
    npx wrangler d1 migrations apply paradise-global-new --remote
    ```
 
-   For a local preview, use `--local` instead. The migrations are idempotent and preserve the existing `contact_enquiries` table.
+   For a local preview, use `--local` instead. Wrangler tracks applied migrations. Start a fresh database with the migrations. The contact migration preserves an existing `contact_enquiries` table and its rows.
 
 3. For the first Owner account, add a random `OWNER_SETUP_TOKEN` as an encrypted secret in the Pages project's **Settings → Variables and Secrets**. For local development, set it in the ignored `.dev.vars` file.
 
@@ -209,3 +209,7 @@ Cloudflare Pages uses the `DB` binding in `wrangler.toml` for production. Do not
 ### Automatic Hebrew translation
 
 In **Website Management** admins write English only. When they save, `/api/admin/translate` translates changed text into Hebrew and stores it with the record; unchanged text keeps its existing Hebrew. Translation uses Cloudflare Workers AI through the `AI` binding in `wrangler.toml` (if the binding is missing, add it under the Pages project's **Settings → Bindings → Workers AI** with the name `AI`). For higher-quality Hebrew, add a Google Cloud Translation API key as the encrypted secret `GOOGLE_TRANSLATE_API_KEY`; when it is set it is used instead of Workers AI. Local translation needs `npm run build && npm run dev:pages` while signed in to Wrangler; it does not work under plain `npm run dev`.
+
+## Automated website checks
+
+See [Website testing](tests/README.md) for local checks, reports, and the deployment quality gate.

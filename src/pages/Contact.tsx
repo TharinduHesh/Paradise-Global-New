@@ -77,7 +77,7 @@ const Contact: React.FC = () => {
 
   return (
     <>
-      <title>{t('contact.title')} — Paradise Global Leisures</title>
+      <title>{`${t('contact.title')} — Paradise Global Leisures`}</title>
 
       {/* Page Header */}
       <div className="relative pt-32 pb-20 bg-navy-900 overflow-hidden">
@@ -198,10 +198,10 @@ const Contact: React.FC = () => {
                     <form onSubmit={handleSubmit} className="space-y-5">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                         <div>
-                          <label className="block text-xs font-medium text-navy-600 mb-1.5 uppercase tracking-wide">{t('contact.name')} *</label>
+                          <label htmlFor="contact-name" className="block text-xs font-medium text-navy-600 mb-1.5 uppercase tracking-wide">{t('contact.name')} *</label>
                           <input
                             required
-                            name="name"
+                            id="contact-name" name="name"
                             maxLength={150}
                             type="text"
                             value={form.name}
@@ -211,10 +211,10 @@ const Contact: React.FC = () => {
                           />
                         </div>
                         <div>
-                          <label className="block text-xs font-medium text-navy-600 mb-1.5 uppercase tracking-wide">{t('contact.email')} *</label>
+                          <label htmlFor="contact-email" className="block text-xs font-medium text-navy-600 mb-1.5 uppercase tracking-wide">{t('contact.email')} *</label>
                           <input
                             required
-                            name="email"
+                            id="contact-email" name="email"
                             maxLength={254}
                             type="email"
                             value={form.email}
@@ -227,9 +227,9 @@ const Contact: React.FC = () => {
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                         <div>
-                          <label className="block text-xs font-medium text-navy-600 mb-1.5 uppercase tracking-wide">{t('contact.phone')}</label>
+                          <label htmlFor="contact-phone" className="block text-xs font-medium text-navy-600 mb-1.5 uppercase tracking-wide">{t('contact.phone')}</label>
                           <input
-                            name="phone"
+                            id="contact-phone" name="phone"
                             maxLength={50}
                             type="tel"
                             value={form.phone}
@@ -239,9 +239,9 @@ const Contact: React.FC = () => {
                           />
                         </div>
                         <div>
-                          <label className="block text-xs font-medium text-navy-600 mb-1.5 uppercase tracking-wide">{t('contact.service')}</label>
+                          <label htmlFor="contact-service" className="block text-xs font-medium text-navy-600 mb-1.5 uppercase tracking-wide">{t('contact.service')}</label>
                           <select
-                            name="service"
+                            id="contact-service" name="service"
                             value={form.service}
                             onChange={handleChange}
                             className="w-full border border-beige-300 rounded-sm px-4 py-3 text-sm text-navy-800 bg-white focus:outline-none focus:border-gold-400 focus:ring-1 focus:ring-gold-400 transition-colors"
@@ -252,9 +252,9 @@ const Contact: React.FC = () => {
                       </div>
 
                       <div>
-                        <label className="block text-xs font-medium text-navy-600 mb-1.5 uppercase tracking-wide">{t('contact.location')}</label>
+                        <label htmlFor="contact-propertyLocation" className="block text-xs font-medium text-navy-600 mb-1.5 uppercase tracking-wide">{t('contact.location')}</label>
                         <select
-                          name="propertyLocation"
+                          id="contact-propertyLocation" name="propertyLocation"
                           value={form.propertyLocation}
                           onChange={handleChange}
                           className="w-full border border-beige-300 rounded-sm px-4 py-3 text-sm text-navy-800 bg-white focus:outline-none focus:border-gold-400 focus:ring-1 focus:ring-gold-400 transition-colors"
@@ -264,10 +264,10 @@ const Contact: React.FC = () => {
                       </div>
 
                       <div>
-                        <label className="block text-xs font-medium text-navy-600 mb-1.5 uppercase tracking-wide">{t('contact.message')} *</label>
+                        <label htmlFor="contact-message" className="block text-xs font-medium text-navy-600 mb-1.5 uppercase tracking-wide">{t('contact.message')} *</label>
                         <textarea
                           required
-                          name="message"
+                          id="contact-message" name="message"
                           maxLength={4000}
                           rows={5}
                           value={form.message}

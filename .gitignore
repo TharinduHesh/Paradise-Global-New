@@ -29,3 +29,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local testing reports and artifacts
+/test-artifacts/
+/.lighthouseci/
+/.vitest/

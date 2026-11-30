@@ -21,7 +21,7 @@ const ServiceDetail: React.FC = () => {
 
 
   return <>
-    <title>{title} — Paradise Global Leisures</title>
+    <title>{`${title} — Paradise Global Leisures`}</title>
     <div className="relative overflow-hidden bg-navy-900 pb-20 pt-32">
       {service.image && <div className="absolute inset-0 bg-cover bg-center opacity-30" style={{ backgroundImage: `url("${service.image}")` }} />}
       <div className="absolute inset-0 bg-navy-900/60" />

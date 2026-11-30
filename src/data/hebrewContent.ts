@@ -5,11 +5,21 @@
  * They are used two ways:
  * - for the built-in records (src/lib/builtInContent.ts), and
  * - as a fallback for records in the admin catalogue whose Hebrew is missing while their English is still the original
- *   text (src/lib/hebrewFallback.ts). Anything an admin writes or edits always takes priority.
+ *   text (src/lib/hebrewFallback.ts). Only the three original mixed-language labels below are updated when already saved.
  */
 
 export interface HebrewService { description: string; features: string[] }
 export interface HebrewProperty { name: string; description: string; features: string[] }
+
+const developmentAuthorityFeature = 'תיאום מול הרשות לפיתוח עירוני והרשויות המקומיות';
+const developmentSafetyFeature = 'בטיחות אש ותעודת התאמה';
+const developmentCouncilFeature = 'הגשת בקשות לעירייה, למועצה העירונית ולמועצה האזורית';
+
+export const legacyDevelopmentFeaturesHe = new Map([
+  ['תיאום מול ה־UDA והרשויות המקומיות', developmentAuthorityFeature],
+  ['בטיחות אש ותעודת התאמה (COC)', developmentSafetyFeature],
+  ['הגשות לעירייה, למועצה העירונית ולמועצה האזורית (Pradeshiya Sabha)', developmentCouncilFeature],
+]);
 
 export const servicesHe: Record<string, HebrewService> = {
   'plan-approvals': {
@@ -17,10 +27,10 @@ export const servicesHe: Record<string, HebrewService> = {
     features: [
       'תוכניות בנייה והיתרי פיתוח',
       'אישורי חלוקת קרקע ושינוי ייעוד',
-      'תיאום מול ה־UDA והרשויות המקומיות',
+      developmentAuthorityFeature,
       'אישורי תיירות ואישורים סביבתיים',
-      'בטיחות אש ותעודת התאמה (COC)',
-      'הגשות לעירייה, למועצה העירונית ולמועצה האזורית (Pradeshiya Sabha)',
+      developmentSafetyFeature,
+      developmentCouncilFeature,
     ],
   },
   'real-estate': {

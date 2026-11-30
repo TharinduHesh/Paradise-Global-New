@@ -43,15 +43,16 @@ const values = [
 
 const About: React.FC = () => {
   const { t, i18n } = useTranslation();
+  const isHebrew = (i18n.resolvedLanguage ?? i18n.language) === 'he';
   const profileSections = t('about.profileSections', { returnObjects: true }) as unknown as { title: string; text: string }[];
   // The profile may only exist in English; keep it left to right on the Hebrew site.
-  const profileLang = i18n.language === 'he' && !i18n.getResource('he', 'translation', 'about.profileTitle') ? 'en' : undefined;
+  const profileLang = isHebrew && !i18n.getResource('he', 'translation', 'about.profileTitle') ? 'en' : undefined;
   const headerImage = usePageImage('about', 'header');
   const storyImage = usePageImage('about', 'story');
   const teamImages = [usePageImage('about', 'team0'), usePageImage('about', 'team1'), usePageImage('about', 'team2'), usePageImage('about', 'team3')];
   return (
     <>
-      <title>{t('about.title')} — Paradise Global Leisures</title>
+      <title>{`${t('about.title')} — Paradise Global Leisures`}</title>
 
       {/* Page Header */}
       <div className="relative pt-32 pb-20 bg-navy-900 overflow-hidden">
@@ -180,18 +181,20 @@ const About: React.FC = () => {
       </section>
 
       {/* Stats */}
-      <section className="py-16 bg-navy-900">
-        <div className="container-custom">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-8 text-center">
-            {[0, 1, 2, 3].map((index) => (
-              <div key={index}>
-                <p className="font-serif text-gold-400 text-4xl md:text-5xl font-bold"><Counter value={t(`about.stats.${index}.value`)} /></p>
-                <p className="text-white/60 text-sm mt-2">{t(`about.stats.${index}.label`)}</p>
-              </div>
-            ))}
+      {!isHebrew && (
+        <section className="py-16 bg-navy-900">
+          <div className="container-custom">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-8 text-center">
+              {[0, 1, 2, 3].map((index) => (
+                <div key={index}>
+                  <p className="font-serif text-gold-400 text-4xl md:text-5xl font-bold"><Counter value={t(`about.stats.${index}.value`)} /></p>
+                  <p className="text-white/60 text-sm mt-2">{t(`about.stats.${index}.label`)}</p>
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       <CTABanner />
     </>

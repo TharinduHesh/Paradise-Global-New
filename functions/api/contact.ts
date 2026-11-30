@@ -105,22 +105,18 @@ export const onRequestPost = async (context: {
       return Response.json({ error: 'Complete the security check and try again.' }, { status: 403 });
     }
     // A double click or resubmission of the same enquiry within 10 minutes is accepted without saving or emailing again.
-    const duplicate = await context.env.DB
-      .prepare(`SELECT id FROM contact_enquiries WHERE email = ? AND message = ? AND created_at > datetime('now', '-10 minutes') LIMIT 1`)
-      .bind(clean.email, clean.message)
-      .first<{ id: number }>();
-    if (duplicate) return Response.json({ ok: true, duplicate: true }, { status: 200 });
-
     stored = await context.env.DB
       .prepare(`
         INSERT INTO contact_enquiries
           (name, email, phone, service, property_location, message, status, source)
-        VALUES (?, ?, ?, ?, ?, ?, 'new', 'website')
+        SELECT ?1, ?2, ?3, ?4, ?5, ?6, 'new', 'website' WHERE NOT EXISTS (
+          SELECT 1 FROM contact_enquiries WHERE email = ?2 AND message = ?6 AND created_at > datetime('now', '-10 minutes')
+        )
         RETURNING id, created_at
       `)
       .bind(clean.name, clean.email, clean.phone, clean.service, clean.propertyLocation, clean.message)
       .first<{ id: number; created_at: string }>();
-    if (!stored) throw new Error('The database did not return the saved enquiry.');
+    if (!stored) return Response.json({ ok: true, duplicate: true });
   } catch (error) {
     console.error('Unable to save contact enquiry:', error instanceof Error ? error.message : error);
     return Response.json({ error: 'Unable to save contact enquiry.' }, { status: 500 });

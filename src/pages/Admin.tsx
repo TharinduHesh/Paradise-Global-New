@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useRef, useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import {
   Activity, BarChart3, ClipboardList, FileText, LogOut, Menu,
@@ -10,11 +10,15 @@ import i18n from '../i18n';
 import MaintenancePage from './Maintenance';
 import { adminHome, adminSections, canAccessAdminPage, defaultStaffPermissions, isAdministrator, manageableRoles, staffPermissions, websiteManagementPath, websiteSections, type AccessUser, type Role, type StaffPermission } from '../lib/adminAccess';
 import { enquiryCategories, type EnquiryCategory } from '../lib/enquiryCategories';
-import { api, ApiError, Header, inputClass } from '../components/admin/adminUi';
+import { api, ApiError } from '../lib/adminApi';
+import { useDialogFocus } from '../lib/useDialogFocus';
+import { Header } from '../components/admin/adminUi';
+import { inputClass } from '../components/admin/fields';
 import WebsiteManagement from './AdminWebsite';
 import ReviewManagement from './AdminReviews';
 import { Turnstile } from '../components/ui/Turnstile';
 import { passwordHint } from '../lib/passwordPolicy';
+import { parseDbDate } from '../lib/reviews';
 import { sealLoginPayload, type LoginChallenge } from '../lib/loginEnvelope';
 import { BusinessInfoPage, MaintenanceModePage } from './AdminSettings';
 
@@ -199,7 +203,22 @@ const Sidebar: React.FC<{ user: User; open: boolean; setOpen: (value: boolean) =
 };
 
 
-const Dashboard: React.FC = () => { const [data, setData] = useState<{ metrics: { newEnquiries?: number; pendingReviews?: number; publishedContent?: number; activeUsers?: number; maintenance?: { enabled?: boolean } }; activity: { action: string; entity_type: string; user_name: string; created_at: string }[] }>(); useEffect(() => { api<typeof data>('dashboard').then(setData).catch(console.error); }, []); const m = data?.metrics; const cards: { label: string; value: string | number; Icon: LucideIcon; style: string }[] = [{ label: 'New enquiries', value: m?.newEnquiries ?? 0, Icon: ClipboardList, style: 'text-blue-600 bg-blue-50' }, { label: 'Published content', value: m?.publishedContent ?? 0, Icon: FileText, style: 'text-emerald-600 bg-emerald-50' }, { label: 'Active users', value: m?.activeUsers ?? 0, Icon: Users, style: 'text-violet-600 bg-violet-50' }, { label: 'Maintenance', value: m?.maintenance?.enabled ? 'On' : 'Off', Icon: AlertTriangle, style: m?.maintenance?.enabled ? 'text-amber-600 bg-amber-50' : 'text-emerald-600 bg-emerald-50' }]; return <><Header title="Dashboard" subtitle="A quick view of your business and website health." /><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{cards.map(({ label, value, Icon, style }) => <div key={label} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center justify-between"><div><p className="text-sm text-slate-500">{label}</p><p className="mt-2 text-3xl font-bold text-[#0a1628]">{value}</p></div><div className={`rounded-lg p-3 ${style}`}><Icon size={21} /></div></div></div>)}</div><div className="mt-6 grid gap-6 lg:grid-cols-2"><div className="rounded-xl border border-slate-200 bg-white p-6"><h2 className="mb-4 font-serif text-xl font-bold text-[#0a1628]">Common actions</h2><div className="grid gap-3 sm:grid-cols-2"><Link to="/admin/enquiries" className="flex items-center gap-3 rounded-lg bg-[#f9f6f0] p-4 text-sm font-medium text-[#0a1628] hover:bg-[#f5f0e8]"><ClipboardList size={18} className="text-[#c9a84c]" /> Review enquiries</Link><Link to="/admin/content" className="flex items-center gap-3 rounded-lg bg-[#f9f6f0] p-4 text-sm font-medium text-[#0a1628] hover:bg-[#f5f0e8]"><Plus size={18} className="text-[#c9a84c]" /> Add website content</Link><Link to="/admin/reviews" className="flex items-center gap-3 rounded-lg bg-[#f9f6f0] p-4 text-sm font-medium text-[#0a1628] hover:bg-[#f5f0e8]"><Star size={18} className="text-[#c9a84c]" /> Moderate reviews{m?.pendingReviews ? ` (${m.pendingReviews} pending)` : ''}</Link><Link to="/admin/settings" className="flex items-center gap-3 rounded-lg bg-[#f9f6f0] p-4 text-sm font-medium text-[#0a1628] hover:bg-[#f5f0e8]"><Settings size={18} className="text-[#c9a84c]" /> Update business info</Link><Link to="/admin/users" className="flex items-center gap-3 rounded-lg bg-[#f9f6f0] p-4 text-sm font-medium text-[#0a1628] hover:bg-[#f5f0e8]"><Shield size={18} className="text-[#c9a84c]" /> Manage access</Link></div></div><div className="rounded-xl border border-slate-200 bg-white p-6"><h2 className="mb-4 font-serif text-xl font-bold text-[#0a1628]">Recent activity</h2>{data?.activity?.length ? <div className="space-y-3">{data.activity.slice(0, 6).map((item, index) => <div key={`${item.created_at}-${index}`} className="flex gap-3 border-b border-slate-100 pb-3 last:border-0"><Clock3 size={16} className="mt-0.5 text-[#c9a84c]" /><p className="text-sm text-slate-600"><strong className="text-[#0a1628]">{item.user_name ?? 'System'}</strong> {item.action} {item.entity_type}<span className="block text-xs text-slate-400">{new Date(item.created_at).toLocaleString()}</span></p></div>)}</div> : <p className="text-sm text-slate-400">No activity recorded yet.</p>}</div></div></>; };
+const activityDateFormat = new Intl.DateTimeFormat('en-GB', {
+  dateStyle: 'medium',
+  timeStyle: 'medium',
+  timeZone: 'Asia/Colombo',
+});
+
+const ActivityTime: React.FC<{ value: string; className?: string }> = ({ value, className }) => {
+  const date = parseDbDate(value);
+  if (Number.isNaN(date.getTime())) return <span className={className}>Date and time unavailable</span>;
+
+  return <time className={className} dateTime={date.toISOString()}>
+    {activityDateFormat.format(date)} (Sri Lanka time)
+  </time>;
+};
+
+const Dashboard: React.FC = () => { const [data, setData] = useState<{ metrics: { newEnquiries?: number; pendingReviews?: number; publishedContent?: number; activeUsers?: number; maintenance?: { enabled?: boolean } }; activity: { action: string; entity_type: string; user_name: string; created_at: string }[] }>(); useEffect(() => { api<typeof data>('dashboard').then(setData).catch(console.error); }, []); const m = data?.metrics; const cards: { label: string; value: string | number; Icon: LucideIcon; style: string }[] = [{ label: 'New enquiries', value: m?.newEnquiries ?? 0, Icon: ClipboardList, style: 'text-blue-600 bg-blue-50' }, { label: 'Published content', value: m?.publishedContent ?? 0, Icon: FileText, style: 'text-emerald-600 bg-emerald-50' }, { label: 'Active users', value: m?.activeUsers ?? 0, Icon: Users, style: 'text-violet-600 bg-violet-50' }, { label: 'Maintenance', value: m?.maintenance?.enabled ? 'On' : 'Off', Icon: AlertTriangle, style: m?.maintenance?.enabled ? 'text-amber-600 bg-amber-50' : 'text-emerald-600 bg-emerald-50' }]; return <><Header title="Dashboard" subtitle="A quick view of your business and website health." /><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{cards.map(({ label, value, Icon, style }) => <div key={label} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center justify-between"><div><p className="text-sm text-slate-500">{label}</p><p className="mt-2 text-3xl font-bold text-[#0a1628]">{value}</p></div><div className={`rounded-lg p-3 ${style}`}><Icon size={21} /></div></div></div>)}</div><div className="mt-6 grid gap-6 lg:grid-cols-2"><div className="rounded-xl border border-slate-200 bg-white p-6"><h2 className="mb-4 font-serif text-xl font-bold text-[#0a1628]">Common actions</h2><div className="grid gap-3 sm:grid-cols-2"><Link to="/admin/enquiries" className="flex items-center gap-3 rounded-lg bg-[#f9f6f0] p-4 text-sm font-medium text-[#0a1628] hover:bg-[#f5f0e8]"><ClipboardList size={18} className="text-[#c9a84c]" /> Review enquiries</Link><Link to="/admin/content" className="flex items-center gap-3 rounded-lg bg-[#f9f6f0] p-4 text-sm font-medium text-[#0a1628] hover:bg-[#f5f0e8]"><Plus size={18} className="text-[#c9a84c]" /> Add website content</Link><Link to="/admin/reviews" className="flex items-center gap-3 rounded-lg bg-[#f9f6f0] p-4 text-sm font-medium text-[#0a1628] hover:bg-[#f5f0e8]"><Star size={18} className="text-[#c9a84c]" /> Moderate reviews{m?.pendingReviews ? ` (${m.pendingReviews} pending)` : ''}</Link><Link to="/admin/settings" className="flex items-center gap-3 rounded-lg bg-[#f9f6f0] p-4 text-sm font-medium text-[#0a1628] hover:bg-[#f5f0e8]"><Settings size={18} className="text-[#c9a84c]" /> Update business info</Link><Link to="/admin/users" className="flex items-center gap-3 rounded-lg bg-[#f9f6f0] p-4 text-sm font-medium text-[#0a1628] hover:bg-[#f5f0e8]"><Shield size={18} className="text-[#c9a84c]" /> Manage access</Link></div></div><div className="rounded-xl border border-slate-200 bg-white p-6"><h2 className="mb-4 font-serif text-xl font-bold text-[#0a1628]">Recent activity</h2>{data?.activity?.length ? <div className="space-y-3">{data.activity.slice(0, 6).map((item, index) => <div key={`${item.created_at}-${index}`} className="flex gap-3 border-b border-slate-100 pb-3 last:border-0"><Clock3 size={16} className="mt-0.5 text-[#c9a84c]" /><p className="text-sm text-slate-600"><strong className="text-[#0a1628]">{item.user_name ?? 'System'}</strong> {item.action} {item.entity_type}<ActivityTime className="block text-xs text-slate-400" value={item.created_at} /></p></div>)}</div> : <p className="text-sm text-slate-400">No activity recorded yet.</p>}</div></div></>; };
 
 const statuses = ['new', 'in_progress', 'resolved', 'archived'];
 type EnquiryNote = { id: string; note: string; author: string | null; created_at: string };
@@ -216,6 +235,9 @@ const Enquiries: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
   const [saving, setSaving] = useState(false);
+  const enquiryDialog = useRef<HTMLElement>(null);
+  const enquiryOpener = useRef<HTMLButtonElement>(null);
+  useDialogFocus(enquiryDialog, Boolean(selected), () => { if (!saving) setSelected(null); }, enquiryOpener);
   const selectedId = selected?.id;
   const query = new URLSearchParams(filters).toString();
 
@@ -308,7 +330,7 @@ const Enquiries: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
         <thead className="bg-slate-50 text-slate-600"><tr>{['Enquirer', 'Type', 'Status', 'Assigned to', 'Received', ...(canEdit ? [''] : [])].map((label, index) =>
           <th key={index} className="px-4 py-3">{label || <span className="sr-only">Actions</span>}</th>)}</tr></thead>
         <tbody className="divide-y divide-slate-100">{items.map((item) => <tr key={item.id}>
-          <td className="px-4 py-3"><button onClick={() => select(item)} className="font-semibold text-[#0a1628] underline">{item.name}</button><p>{item.email}</p></td>
+          <td className="px-4 py-3"><button onClick={(event) => { enquiryOpener.current = event.currentTarget; void select(item); }} className="font-semibold text-[#0a1628] underline">{item.name}</button><p>{item.email}</p></td>
           <td className="px-4 py-3">{enquiryCategories[item.category]}</td>
           <td className="px-4 py-3"><span className={`rounded-full px-2 py-1 ${statusClass[item.status] ?? statusClass.new}`}>{item.status.replace('_', ' ')}</span></td>
           <td className="px-4 py-3">{item.assignee ?? 'Unassigned'}</td>
@@ -325,7 +347,7 @@ const Enquiries: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
       <button disabled={!hasMore} onClick={() => setPage(page + 1)} className="disabled:opacity-40">Next</button>
     </div>}
     {selected && <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0a1628]/50 p-4">
-      <section role="dialog" aria-modal="true" aria-labelledby="enquiry-title" className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl bg-white p-6">
+      <section ref={enquiryDialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="enquiry-title" className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl bg-white p-6">
         <div className="mb-4 flex justify-between"><h2 id="enquiry-title" className="font-serif text-2xl font-bold">{selected.name}</h2>
           <button disabled={saving} onClick={() => setSelected(null)} aria-label="Close enquiry"><X size={20} /></button></div>
         <div className="space-y-2 text-sm">
@@ -369,7 +391,7 @@ const MaintenancePreview: React.FC = () => {
   useEffect(() => {
     api<{ settings: Record<string, Record<string, unknown>> }>('settings')
       .then((r) => {
-        setMaintenance((r.settings.maintenance ?? maintenance) as typeof maintenance);
+        setMaintenance((current) => (r.settings.maintenance ?? current) as typeof current);
         setCompany((r.settings.company ?? {}) as typeof company);
       })
       .catch(console.error);
@@ -520,7 +542,7 @@ const ActivityPage: React.FC = () => {
     <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
       {entries.map((entry) => <li key={entry.id} className="flex flex-wrap justify-between gap-2 p-4 text-sm">
         <span><strong>{entry.user_name ?? 'System'}</strong> · {entry.action.replaceAll('_', ' ')} · {entry.entity_type}</span>
-        <time>{new Date(entry.created_at).toLocaleString()}</time>
+        <ActivityTime value={entry.created_at} />
       </li>)}
       {!entries.length && !error && <li className="p-4 text-sm text-slate-500">No activity recorded.</li>}
     </ul>
@@ -564,7 +586,16 @@ const AdminApp: React.FC = () => {
   const navigate = useNavigate();
   const [user, setUser] = useState<User | null>(null);
   const [open, setOpen] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [checkedPath, setCheckedPath] = useState<string | null>(null);
+  const pathname = location.pathname;
+  const [previousPath, setPreviousPath] = useState(pathname);
+  const loginPage = pathname.toLowerCase().replace(/\/+$/, '') === '/admin/login';
+  const loading = !loginPage && checkedPath !== pathname;
+  if (previousPath !== pathname) {
+    setPreviousPath(pathname);
+    setCheckedPath(null);
+    if (loginPage) setUser(null);
+  }
 
   useEffect(() => {
     document.documentElement.lang = 'en';
@@ -578,17 +609,14 @@ const AdminApp: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (location.pathname.toLowerCase().replace(/\/+$/, '') === '/admin/login') {
-      setLoading(false);
-      setUser(null);
-      return;
-    }
-    setLoading(true);
-    api<{ user: User }>('me')
-      .then((r) => setUser(r.user))
-      .catch(() => setUser(null))
-      .finally(() => setLoading(false));
-  }, [location.pathname]);
+    if (loginPage) return;
+    const controller = new AbortController();
+    api<{ user: User }>('me', { signal: controller.signal })
+      .then((result) => { if (!controller.signal.aborted) setUser(result.user); })
+      .catch(() => { if (!controller.signal.aborted) setUser(null); })
+      .finally(() => { if (!controller.signal.aborted) setCheckedPath(pathname); });
+    return () => controller.abort();
+  }, [loginPage, pathname]);
   useEffect(() => {
     if (!user) return undefined;
     const timer = window.setTimeout(() => {
@@ -602,7 +630,7 @@ const AdminApp: React.FC = () => {
     return () => window.clearTimeout(timer);
   }, [user, navigate]);
   if (loading) return <div className="flex min-h-screen items-center justify-center text-slate-500">Loading admin...</div>;
-  if (!user) return <Login onAuthenticated={(authenticatedUser) => setUser(authenticatedUser)} />;
+  if (loginPage || !user) return <Login onAuthenticated={(authenticatedUser) => setUser(authenticatedUser)} />;
   const path = location.pathname.replace(/\/+$/, '').toLowerCase();
   if (!canAccessAdminPage(user, path)) return <Navigate to={adminHome(user)} replace />;
 

@@ -48,7 +48,7 @@ const Properties: React.FC = () => {
 
   return (
     <>
-      <title>{t('nav.properties')} — Paradise Global Leisures</title>
+      <title>{`${t('nav.properties')} — Paradise Global Leisures`}</title>
 
       {/* Page Header */}
       <div className="relative pt-32 pb-20 bg-navy-900 overflow-hidden">

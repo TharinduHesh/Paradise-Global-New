@@ -1,9 +1,10 @@
 import React, { useRef } from 'react';
+import { preload } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
-import builtInHeroImage from '../../Blue Hour Villa on Sri Lanka’s Coast.png';
+import builtInHeroImage from '../../assets/home-hero.webp';
 import { usePageImage } from '../../lib/siteContent';
 import { EASE_INOUT, EASE_LUXE, isRtl, luxe } from '../../lib/motion';
 import { useIntroDone } from '../motion/intro';
@@ -32,6 +33,7 @@ const rise = (delay: number) => ({
 const Hero: React.FC = () => {
   const { t } = useTranslation();
   const heroImage = usePageImage('home', 'hero') || builtInHeroImage;
+  preload(heroImage, { as: 'image', fetchPriority: 'high' });
   const ready = useIntroDone();
   const reduce = useReducedMotion();
   const sectionRef = useRef<HTMLElement>(null);

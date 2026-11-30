@@ -5,57 +5,23 @@
  *
  *   npm run test:reviews
  */
-import { after, before, beforeEach, describe, it } from 'node:test';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, it } from 'vitest';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { onRequestGet, onRequestPost } from '../functions/api/reviews';
 import { onRequestPost as moderationRequest } from '../functions/api/review-moderation';
 import { onRequest as adminRequest } from '../functions/api/admin/[[path]]';
 import { sha256 } from '../functions/_lib/admin';
 import { REVIEW_EMAIL_SUBJECT } from '../functions/_lib/email';
-
-/* ------------------------------------------------------------------ D1 adapter over node:sqlite */
+import { applyMigration, createDatabase, migrations } from './fixtures/database';
 
 type Value = string | number | null;
-/**
- * D1 supports numbered parameters (?1, ?2 …) as well as plain ?; node:sqlite treats numbered ones as named. Rewrite them
- * to plain ? with the values repeated in order, so the production SQL runs unchanged.
- */
-const expandNumbered = (sql: string, params: Value[]): [string, Value[]] => {
-  if (!/\?\d+/.test(sql)) return [sql, params];
-  const ordered: Value[] = [];
-  return [sql.replace(/\?(\d+)/g, (_, index: string) => { ordered.push(params[Number(index) - 1]); return '?'; }), ordered];
-};
-class Statement {
-  private sql: string;
-  private params: Value[];
-  private raw: string;
-  constructor(private db: DatabaseSync, sql: string, params: Value[] = []) {
-    this.raw = sql;
-    [this.sql, this.params] = expandNumbered(sql, params);
-  }
-  bind(...values: unknown[]) { return new Statement(this.db, this.raw, values.map((value) => (typeof value === 'boolean' ? Number(value) : value as Value))); }
-  async first<T>() { return (this.db.prepare(this.sql).get(...this.params) as T | undefined) ?? null; }
-  async all<T>() { return { results: this.db.prepare(this.sql).all(...this.params) as T[] }; }
-  async run() { return this.runSync(); }
-  /** Shaped like a D1 result: { success, meta: { changes } }. */
-  runSync() { const result = this.db.prepare(this.sql).run(...this.params); return { success: true, meta: { changes: Number(result.changes) } }; }
-}
-const d1 = (db: DatabaseSync) => ({
-  prepare: (sql: string) => new Statement(db, sql),
-  async batch(statements: Statement[]) {
-    db.exec('BEGIN');
-    try { const results = statements.map((statement) => statement.runSync()); db.exec('COMMIT'); return results; } catch (error) { db.exec('ROLLBACK'); throw error; }
-  },
-});
 
 /* ------------------------------------------------------------------ Test environment */
 
 const SITE = 'https://paradisegloballeisures.com';
 const RECIPIENT = 'manager@example.test';
-const migrations = readdirSync('migrations').filter((file) => file.endsWith('.sql')).sort();
 const contactTable = readFileSync('schema.sql', 'utf8').split(';')[0];
 
 let db: DatabaseSync;
@@ -64,26 +30,20 @@ let fetchCalls: { url: string; init?: RequestInit }[];
 let turnstileReply: { success: boolean; hostname?: string; action?: string };
 const realFetch = globalThis.fetch;
 
-const buildDatabase = () => {
-  const database = new DatabaseSync(':memory:');
-  database.exec(contactTable);
-  for (const file of migrations) database.exec(readFileSync(join('migrations', file), 'utf8'));
-  return database;
-};
-
 const resetEnv = () => {
-  db = buildDatabase();
+  const fixture = createDatabase();
+  db = fixture.db;
   fetchCalls = [];
   turnstileReply = { success: true, hostname: 'paradisegloballeisures.com', action: 'review' };
   env = {
-    DB: d1(db),
+    DB: fixture.binding,
     RESEND_API_KEY: 're_test', ADMIN_EMAIL: 'owner@example.test', FROM_EMAIL: 'Site <noreply@example.test>',
     REVIEW_NOTIFICATION_EMAIL: RECIPIENT,
     AI: { run: async (_model: string, input: { text: string }) => ({ translated_text: `HE:${input.text}` }) },
   };
 };
 
-before(() => {
+beforeAll(() => {
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input instanceof Request ? input.url : input);
     fetchCalls.push({ url, init });
@@ -92,8 +52,9 @@ before(() => {
     throw new Error(`Unexpected fetch to ${url}`);
   }) as typeof fetch;
 });
-after(() => { globalThis.fetch = realFetch; });
+afterAll(() => { globalThis.fetch = realFetch; });
 beforeEach(resetEnv);
+afterEach(() => { db.close(); });
 
 const validReview = { name: 'Anna Perera', email: 'Anna@Example.com', country: 'Sri Lanka', rating: 5, message: 'Excellent team, our villa was finished on time.' };
 
@@ -117,6 +78,7 @@ const moderate = async (body: unknown) => {
     request: new Request(`${SITE}/api/review-moderation`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
     env: env as never,
   });
+  assert.ok(response, 'Moderation handler must return a response.');
   return { status: response.status, body: await response.json() as Record<string, any> };
 };
 const rows = () => db.prepare('SELECT * FROM customer_reviews ORDER BY id').all() as Record<string, any>[];
@@ -142,6 +104,7 @@ const signIn = async (role: 'owner' | 'admin' | 'editor' | 'manager') => {
     const headers: Record<string, string> = { Cookie: `pgl_admin_session=${token}`, 'Content-Type': 'application/json' };
     if (method !== 'GET' && options.csrf !== false) headers['X-CSRF-Token'] = csrf;
     const response = await adminRequest({ request: new Request(`${SITE}/api/admin/${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }), env: env as never });
+    assert.ok(response, 'Admin API must return a response.');
     return { status: response.status, body: await response.json() as Record<string, any> };
   };
 };
@@ -160,12 +123,12 @@ describe('migrations 0006 and 0007', () => {
   it('add the review tables without touching existing enquiries, testimonials or reviews', () => {
     const database = new DatabaseSync(':memory:');
     database.exec(contactTable);
-    for (const file of migrations.filter((name) => name < '0006')) database.exec(readFileSync(join('migrations', file), 'utf8'));
+    for (const file of migrations.filter((name) => name < '0006')) applyMigration(database, file);
     database.prepare("INSERT INTO contact_enquiries (name, email, phone, service, property_location, message) VALUES ('Old', 'old@example.com', '', '', '', 'Hello')").run();
     database.prepare(`INSERT INTO content_items (id, content_type, slug, title, data_json, is_published) VALUES ('t1', 'testimonial', 'jane', 'Jane', '{"quote":"Great"}', 1)`).run();
-    database.exec(readFileSync(join('migrations', migrations.find((name) => name.startsWith('0006'))!), 'utf8'));
+    applyMigration(database, migrations.find((name) => name.startsWith('0006'))!);
     database.prepare("INSERT INTO customer_reviews (name, email, service, rating, message, status) VALUES ('Kept', 'k@example.com', 'general', 5, 'Existing review', 'published')").run();
-    database.exec(readFileSync(join('migrations', migrations.find((name) => name.startsWith('0007'))!), 'utf8'));
+    applyMigration(database, migrations.find((name) => name.startsWith('0007'))!);
     assert.equal((database.prepare('SELECT COUNT(*) AS n FROM contact_enquiries').get() as { n: number }).n, 1);
     assert.equal((database.prepare("SELECT COUNT(*) AS n FROM content_items WHERE content_type = 'testimonial'").get() as { n: number }).n, 1);
     const kept = database.prepare('SELECT status, rejection_reason FROM customer_reviews').get() as { status: string; rejection_reason: string };
@@ -219,6 +182,11 @@ describe('POST /api/reviews', () => {
     assert.equal(list.body.summary.count, 0);
   });
 
+  it('keeps the expected production recipient in the checked-in Pages configuration', () => {
+    const config = readFileSync('wrangler.toml', 'utf8');
+    assert.match(config, /^REVIEW_NOTIFICATION_EMAIL = "globalparadise99@gmail\.com"$/m);
+  });
+
   it('falls back to ADMIN_EMAIL when REVIEW_NOTIFICATION_EMAIL is not set', async () => {
     delete env.REVIEW_NOTIFICATION_EMAIL;
     await post(validReview);
@@ -269,6 +237,13 @@ describe('POST /api/reviews', () => {
     const again = await post({ ...validReview, email: 'anna@example.com' });
     assert.equal(again.status, 200);
     assert.equal(again.body.duplicate, true);
+    assert.equal(rows().length, 1);
+    assert.equal(resendCalls().length, 1);
+  });
+
+  it('deduplicates simultaneous submissions and sends only one notification', async () => {
+    const statuses = (await Promise.all([post(validReview), post(validReview)])).map(({ status }) => status).sort();
+    assert.deepEqual(statuses, [200, 201]);
     assert.equal(rows().length, 1);
     assert.equal(resendCalls().length, 1);
   });
@@ -328,6 +303,17 @@ describe('GET /api/reviews', () => {
 /* ------------------------------------------------------------------ Email-link moderation */
 
 describe('email-link moderation', () => {
+  it('allows only one of two concurrent moderation decisions', async () => {
+    const { approve, reject } = await submitAndGetTokens();
+    const results = await Promise.all([
+      moderate({ token: approve, step: 'confirm', action: 'approve' }),
+      moderate({ token: reject, step: 'confirm', action: 'reject' }),
+    ]);
+    assert.deepEqual(results.map(({ status }) => status).sort(), [200, 409]);
+    assert.ok(['published', 'rejected'].includes(rows()[0].status));
+    assert.ok(tokenRows().every(({ used_at }) => used_at));
+  });
+
   it('previewing never changes the review (safe for email scanners)', async () => {
     const { approve, reject } = await submitAndGetTokens();
     for (let index = 0; index < 3; index += 1) {

@@ -2,7 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Building2, Camera, Clock3, Eye, Globe, Mail, MapPin, MessageCircle, Phone, Power, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { api, Header, inputClass } from '../components/admin/adminUi';
+import { api } from '../lib/adminApi';
+import { Header } from '../components/admin/adminUi';
+import { inputClass } from '../components/admin/fields';
 import { defaultCompany } from '../lib/siteContent';
 
 type Settings = Record<string, Record<string, unknown>>;

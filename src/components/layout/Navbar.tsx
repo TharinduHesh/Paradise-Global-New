@@ -6,6 +6,7 @@ import type { TFunction } from 'i18next';
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'motion/react';
 import i18n from '../../i18n';
 import { EASE_INOUT, EASE_LUXE, luxe, staggerContainer } from '../../lib/motion';
+import { useDialogFocus } from '../../lib/useDialogFocus';
 import { useCompany, phoneHref, phoneNumbers } from '../../lib/siteContent';
 import { Magnetic } from '../motion/primitives';
 
@@ -129,6 +130,8 @@ const Navbar: React.FC = () => {
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [mobileServicesOpen, setMobileServicesOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(menuRef, mobileOpen, () => setMobileOpen(false), toggleRef);
   const location = useLocation();
   const isHome = location.pathname === '/';
 
@@ -141,12 +144,14 @@ const Navbar: React.FC = () => {
     else if (y < previous - 6 || y <= 480) setHidden(false);
   });
 
-  useEffect(() => {
+  const [previousLocation, setPreviousLocation] = useState(location);
+  if (previousLocation !== location) {
+    setPreviousLocation(location);
     setMobileOpen(false);
     setActiveDropdown(null);
     setMobileServicesOpen(false);
     setHidden(false); // always show the bar on a new page
-  }, [location]);
+  }
 
   // Full-screen menu: lock page scroll, close on Escape and hand focus back to the toggle.
   useEffect(() => {
@@ -154,11 +159,7 @@ const Navbar: React.FC = () => {
     const root = document.documentElement;
     const previousOverflow = root.style.overflow;
     root.style.overflow = 'hidden';
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { setMobileOpen(false); toggleRef.current?.focus(); }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => { root.style.overflow = previousOverflow; window.removeEventListener('keydown', onKey); };
+    return () => { root.style.overflow = previousOverflow; };
   }, [mobileOpen]);
 
   const solid = isScrolled || !isHome || mobileOpen;
@@ -301,6 +302,8 @@ const Navbar: React.FC = () => {
         {mobileOpen && (
           <motion.div
             id="mobile-menu"
+            ref={menuRef}
+            tabIndex={-1}
             key="mobile-menu"
             role="dialog"
             aria-modal="true"

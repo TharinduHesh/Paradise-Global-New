@@ -1,0 +1,10 @@
+{
+  "enabledPlugins": {
+    "superpowers@anthropic-plugin-directory": true,
+    "code-review-anthropics@anthropic-plugin-directory": true,
+    "claude-security@anthropic-plugin-directory": true,
+    "owasp-security-audit@anthropic-plugin-directory": true,
+    "playwright@anthropic-plugin-directory": true,
+    "feature-dev@anthropic-plugin-directory": true
+  }
+}

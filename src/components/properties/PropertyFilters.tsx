@@ -26,6 +26,7 @@ const PropertyFilters: React.FC<PropertyFiltersProps> = ({ filters, onChange, on
     filters.location !== '' ||
     filters.propertyType !== '' ||
     filters.bedrooms !== '' ||
+    filters.maxPrice !== 9999999 ||
     filters.isBeachfront;
 
   return (
@@ -56,6 +57,8 @@ const PropertyFilters: React.FC<PropertyFiltersProps> = ({ filters, onChange, on
             {(['all', 'sale', 'rent'] as const).map((type) => (
               <button
                 key={type}
+                type="button"
+                aria-pressed={filters.priceType === type}
                 onClick={() => update('priceType', type)}
                 className={`flex-1 py-2 text-xs font-semibold uppercase tracking-wide transition-colors ${filters.priceType === type ? 'bg-navy-900 text-white' : 'bg-white text-navy-500 hover:bg-beige-100'}`}
               >
@@ -67,9 +70,9 @@ const PropertyFilters: React.FC<PropertyFiltersProps> = ({ filters, onChange, on
 
         {/* Location */}
         <div>
-          <label className="block text-xs font-medium text-navy-500 mb-1.5 uppercase tracking-wide">{t('filters.location')}</label>
+          <label htmlFor="property-filter-location" className="block text-xs font-medium text-navy-500 mb-1.5 uppercase tracking-wide">{t('filters.location')}</label>
           <select
-            value={filters.location}
+            id="property-filter-location" value={filters.location}
             onChange={(e) => update('location', e.target.value === 'All Locations' ? '' : e.target.value)}
             className="w-full border border-beige-300 rounded-sm px-3 py-2.5 text-sm text-navy-800 bg-white focus:outline-none focus:border-gold-400 focus:ring-1 focus:ring-gold-400"
           >
@@ -81,9 +84,9 @@ const PropertyFilters: React.FC<PropertyFiltersProps> = ({ filters, onChange, on
 
         {/* Property Type */}
         <div>
-          <label className="block text-xs font-medium text-navy-500 mb-1.5 uppercase tracking-wide">{t('filters.propertyType')}</label>
+          <label htmlFor="property-filter-propertyType" className="block text-xs font-medium text-navy-500 mb-1.5 uppercase tracking-wide">{t('filters.propertyType')}</label>
           <select
-            value={filters.propertyType}
+            id="property-filter-propertyType" value={filters.propertyType}
             onChange={(e) => update('propertyType', e.target.value === 'All Types' ? '' : e.target.value)}
             className="w-full border border-beige-300 rounded-sm px-3 py-2.5 text-sm text-navy-800 bg-white focus:outline-none focus:border-gold-400 focus:ring-1 focus:ring-gold-400"
           >
@@ -99,9 +102,9 @@ const PropertyFilters: React.FC<PropertyFiltersProps> = ({ filters, onChange, on
 
         {/* Max Price */}
         <div>
-          <label className="block text-xs font-medium text-navy-500 mb-1.5 uppercase tracking-wide">{t('filters.maxPrice')}</label>
+          <label htmlFor="property-filter-maxPrice" className="block text-xs font-medium text-navy-500 mb-1.5 uppercase tracking-wide">{t('filters.maxPrice')}</label>
           <select
-            value={filters.maxPrice}
+            id="property-filter-maxPrice" value={filters.maxPrice}
             onChange={(e) => update('maxPrice', Number(e.target.value))}
             className="w-full border border-beige-300 rounded-sm px-3 py-2.5 text-sm text-navy-800 bg-white focus:outline-none focus:border-gold-400 focus:ring-1 focus:ring-gold-400"
           >
@@ -116,9 +119,9 @@ const PropertyFilters: React.FC<PropertyFiltersProps> = ({ filters, onChange, on
 
         {/* Bedrooms */}
         <div>
-          <label className="block text-xs font-medium text-navy-500 mb-1.5 uppercase tracking-wide">{t('filters.bedrooms')}</label>
+          <label htmlFor="property-filter-bedrooms" className="block text-xs font-medium text-navy-500 mb-1.5 uppercase tracking-wide">{t('filters.bedrooms')}</label>
           <select
-            value={filters.bedrooms}
+            id="property-filter-bedrooms" value={filters.bedrooms}
             onChange={(e) => update('bedrooms', e.target.value)}
             className="w-full border border-beige-300 rounded-sm px-3 py-2.5 text-sm text-navy-800 bg-white focus:outline-none focus:border-gold-400 focus:ring-1 focus:ring-gold-400"
           >
@@ -132,6 +135,8 @@ const PropertyFilters: React.FC<PropertyFiltersProps> = ({ filters, onChange, on
         <div>
           <label className="block text-xs font-medium text-navy-500 mb-1.5 uppercase tracking-wide">{t('filters.beachfront')}</label>
           <button
+            type="button"
+            aria-pressed={filters.isBeachfront}
             onClick={() => update('isBeachfront', !filters.isBeachfront)}
             className={`w-full flex items-center justify-center gap-2 py-2.5 border rounded-md text-sm font-semibold transition-colors ${filters.isBeachfront ? 'border-gold-500 bg-gold-50 text-gold-700' : 'border-beige-300 bg-white text-navy-500 hover:border-gold-300'}`}
           >

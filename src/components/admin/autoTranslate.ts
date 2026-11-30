@@ -1,4 +1,4 @@
-import { api } from './adminUi';
+import { api } from '../../lib/adminApi';
 
 // Must stay within MAX_TEXTS in functions/_lib/translate.ts.
 const BATCH = 25;

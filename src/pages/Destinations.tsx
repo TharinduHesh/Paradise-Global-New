@@ -1,3 +1,5 @@
+import { preload } from 'react-dom';
+import coastImage from '../assets/destinations-coast.webp';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, Home, ArrowRight } from 'lucide-react';
@@ -6,15 +8,16 @@ import { useCatalogue, viewDestination } from '../lib/catalogue';
 import { useTranslation } from 'react-i18next';
 
 const Destinations: React.FC = () => {
+  preload(coastImage, { as: 'image', fetchPriority: 'high' });
   const { t } = useTranslation();
   const destinations = useCatalogue<Record<string, unknown>>('destination').map(viewDestination);
   return (
     <>
-      <title>{t('nav.destinations')} — Paradise Global Leisures</title>
+      <title>{`${t('nav.destinations')} — Paradise Global Leisures`}</title>
 
       <div className="relative pt-32 pb-20 bg-navy-900 overflow-hidden">
         <div className="absolute inset-0 bg-cover bg-center opacity-20"
-          style={{ backgroundImage: `url('/sri-lanka-golden-palm-coast.png')` }} />
+          style={{ backgroundImage: `url('${coastImage}')` }} />
         <div className="relative container-custom text-center">
           <p className="text-gold-400 text-sm font-medium uppercase tracking-widest mb-3">{t('destinationsPage.eyebrow')}</p>
           <h1 className="font-serif text-white text-4xl md:text-5xl font-bold mb-4">{t('destinationsPage.title')}</h1>

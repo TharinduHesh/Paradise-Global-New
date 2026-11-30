@@ -9,7 +9,7 @@ interface Part { title: string; intro: string[]; sections: Section[] }
 const paragraphsOf = (lines: string[]) => lines.join('\n').split(/\n\s*\n/).map((block) => block.replace(/\s*\n\s*/g, ' ').trim()).filter(Boolean);
 
 /** Parses "# Part title", "## Section heading" and paragraph text into parts and sections. */
-export const parseServiceDetails = (text: string): Part[] => {
+const parseServiceDetails = (text: string): Part[] => {
   const parts: Part[] = [];
   let part: { title: string; intro: string[]; sections: { heading: string; lines: string[] }[] } | null = null;
   const finish = () => {
