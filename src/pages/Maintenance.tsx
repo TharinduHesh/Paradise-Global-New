@@ -10,7 +10,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { phoneHref, phoneNumbers } from '../lib/siteContent';
-import { launchPageBody, launchPageStyles } from '../lib/launchPage';
+import { launchPageBody, launchPageStylesheet } from '../lib/launchPage';
 
 interface MaintenancePageProps {
   design?: string;
@@ -35,8 +35,11 @@ const MaintenancePage: React.FC<MaintenancePageProps> = ({
 }) => {
   if (design === 'launch') {
     // The same markup the server sends, so the page looks identical before and after the app loads.
-    const html = `<style>${launchPageStyles}</style>${launchPageBody({ launchDate: reopeningAt, email, whatsapp, facebook, instagram })}`;
-    return <div dangerouslySetInnerHTML={{ __html: html }} />;
+    const html = launchPageBody({ launchDate: reopeningAt, email, whatsapp, facebook, instagram });
+    return <>
+      <link rel="stylesheet" href={launchPageStylesheet} precedence="default" />
+      <div dangerouslySetInnerHTML={{ __html: html }} />
+    </>;
   }
 
   const reopenText = reopeningAt
