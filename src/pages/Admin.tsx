@@ -397,7 +397,12 @@ const MaintenancePreview: React.FC = () => {
       .catch(console.error);
   }, []);
   return (
-    <div className="fixed inset-0 z-50 overflow-auto">
+    <div className="min-h-screen bg-white">
+      <div className="sticky top-0 z-20 flex justify-end bg-white p-3 sm:fixed sm:right-5 sm:top-5 sm:bg-transparent sm:p-0">
+        <Link to="/admin/maintenance" className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-[#0a1628] shadow-lg">
+          ← Close preview
+        </Link>
+      </div>
       <MaintenancePage
         design={maintenance.design}
         message={maintenance.message}
@@ -408,9 +413,6 @@ const MaintenancePreview: React.FC = () => {
         facebook={company.facebook}
         instagram={company.instagram}
       />
-      <Link to="/admin/maintenance" className="fixed right-5 top-5 z-[60] rounded-lg bg-white px-4 py-2 text-sm font-semibold text-[#0a1628] shadow-lg border border-slate-200">
-        ← Close preview
-      </Link>
     </div>
   );
 };
@@ -633,6 +635,7 @@ const AdminApp: React.FC = () => {
   if (loginPage || !user) return <Login onAuthenticated={(authenticatedUser) => setUser(authenticatedUser)} />;
   const path = location.pathname.replace(/\/+$/, '').toLowerCase();
   if (!canAccessAdminPage(user, path)) return <Navigate to={adminHome(user)} replace />;
+  if (path === '/admin/maintenance-preview') return <MaintenancePreview />;
 
   const section = websiteSections.find((item) => item.path === path);
   let page = <Dashboard />;
@@ -641,7 +644,6 @@ const AdminApp: React.FC = () => {
   if (path === '/admin/reviews') page = <ReviewManagement canDelete={isAdministrator(user.role)} />;
   if (path === '/admin/activity') page = <ActivityPage />;
   if (path === '/admin/account') page = <AccountPage />;
-  if (path === '/admin/maintenance-preview') page = <MaintenancePreview />;
   if (path === '/admin/settings' || path === '/admin/business') page = <BusinessInfoPage />;
   if (path === '/admin/maintenance') page = <MaintenanceModePage />;
   if (path === '/admin/users') page = <UsersPage user={user} />;

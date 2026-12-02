@@ -93,6 +93,28 @@ test.describe('admin activity timestamps', () => {
   });
 });
 
+test('maintenance preview loads its design without the admin sidebar', async ({ page }) => {
+  await page.route('**/api/admin/settings', (route) => route.fulfill({ json: {
+    settings: { maintenance: { design: 'launch', enabled: false, reopeningAt: '2026-12-01T09:00' } },
+  } }));
+  await signIn(page, 'admin');
+  await page.getByRole('link', { name: 'Maintenance Mode' }).click();
+  await page.getByRole('link', { name: 'Preview maintenance page' }).click();
+  await expect(page).toHaveURL(/\/admin\/maintenance-preview$/);
+  await expect(page.getByRole('heading', { name: /Launching Soon!/ })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Admin sections' })).toHaveCount(0);
+  await expect(page.getByRole('main')).toHaveCount(1);
+
+  const logo = page.getByRole('img', { name: 'Paradise Global Leisures logo' });
+  await expect(logo).toHaveCSS('object-fit', 'contain');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(logo).toHaveCSS('width', '60px');
+  await expect(page.getByRole('button', { name: 'Open menu' })).toHaveCount(0);
+
+  await page.getByRole('link', { name: 'Close preview' }).click();
+  await expect(page.getByRole('heading', { name: 'Maintenance Mode' })).toBeVisible();
+});
+
 test('anonymous customers and managers are blocked from restricted pages and APIs', async ({ page, request }) => {
   await page.goto('/admin/reviews');
   await expect(page).toHaveURL(/\/admin\/login$/);

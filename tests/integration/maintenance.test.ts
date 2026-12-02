@@ -19,6 +19,11 @@ describe('maintenance request handling', () => {
         expect(maintenance.status).toBe(503);
         expect(maintenance.headers.get('retry-after')).toBe('3600');
         expect(maintenance.headers.get('cache-control')).toBe('no-store');
+        if (design === 'launch') {
+          const html = await maintenance.text();
+          expect(html).toContain('<link rel="stylesheet" href="/launch-page.css" />');
+          expect(html).not.toContain('<style>');
+        }
         expect(await (await get('/review-moderation')).text()).toBe('Page available');
         expect(await (await get('/admin/login')).text()).toBe('Page available');
       } finally {
