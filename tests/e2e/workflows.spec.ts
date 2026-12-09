@@ -250,7 +250,8 @@ test('an admin adds a hospitality listing with an uploaded photo and visitors ca
 
   await page.goto('/hospitality');
   const card = page.locator('article', { hasText: name });
-  await expect(card.getByText('Galle', { exact: true })).toBeVisible();
+  await expect(card.getByText('Galle District', { exact: true })).toBeVisible();
+  await expect(card.getByText('Private pool')).toBeVisible();
   const book = card.getByRole('link', { name: `Book ${name} on Booking.com (opens in a new tab)` }).last();
   await expect(book).toHaveAttribute('href', bookingUrl);
   await expect(book).toHaveAttribute('target', '_blank');
