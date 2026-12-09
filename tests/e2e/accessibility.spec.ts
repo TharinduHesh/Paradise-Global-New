@@ -11,3 +11,4 @@ for (const path of ['/', '/properties', '/properties/luxury-beachfront-villa-una
     expect(results.violations.filter((violation) => violation.impact === 'critical').map(({ id, nodes }) => ({ id, nodes: nodes.map(({ target }) => target) }))).toEqual([]);
   });
 }
+

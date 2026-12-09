@@ -12,6 +12,7 @@ export const he = {
     serviceDetail: { serviceLabel: 'שירות', whatsappLabel: 'וואטסאפ', notFound: 'השירות לא נמצא', viewServices: 'צפו בשירותים', offer: 'מה אנו מציעים', goals: 'שירות המותאם למטרות שלכם', discuss: 'בואו נדון בפרויקט שלכם', speak: 'דברו עם הצוות שלנו וצעדו קדימה בביטחון.' },
     destinationNames: { Galle: 'גלה', Unawatuna: 'אונוואטונה', Weligama: 'וליגמה', Mirissa: 'מיריסה', Hiriketiya: 'היריקטייה', Tangalle: 'טאנגל', Matara: 'מטרה', Dikwella: 'דיקוולה', 'Galle Fort': 'מבצר גלה', 'Galle City': 'העיר גלה', Hambantota: 'המבנטוטה', Habaraduwa: 'הברדובה' },
     about: {
+      leadership: { title: 'הנהלת החברה', chairman: 'יו״ר', owner: 'הבעלים' },
       profileEyebrow: 'פרופיל החברה', profileTitle: 'נכסים, פיתוח ושהייה בחופשה',
       profileIntro: 'מהבסיס שלנו בהברדובה אנו עוזרים ללקוחות למצוא, לפתח ולטפל בנכסים לאורך החוף הדרומי של סרי לנקה. אנו גם מארחים אורחים במקומות האירוח שלנו לחופשה.',
       profileSections: [
