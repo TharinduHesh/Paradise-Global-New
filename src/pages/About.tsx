@@ -7,33 +7,6 @@ import { useTranslation } from 'react-i18next';
 import { Counter } from '../components/motion/primitives';
 import { usePageImage } from '../lib/siteContent';
 
-const teamMembers = [
-  {
-    name: 'Managing Director',
-    role: 'Founder & CEO',
-    image: 'https://images.unsplash.com/photo-1560250097-0dc05888d69a?w=400&q=80',
-    bio: 'Over 15 years in Sri Lankan property development and international real estate investment.',
-  },
-  {
-    name: 'Head of Real Estate',
-    role: 'Senior Property Consultant',
-    image: 'https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=400&q=80',
-    bio: 'Specialist in coastal property acquisitions with an extensive network across Southern Sri Lanka.',
-  },
-  {
-    name: 'Chief Architect',
-    role: 'Lead Architect & Designer',
-    image: 'https://images.unsplash.com/photo-1531891437562-4301cf35b7e4?w=400&q=80',
-    bio: 'Chartered architect with expertise in tropical luxury design and sustainable construction.',
-  },
-  {
-    name: 'Legal Director',
-    role: 'Property Law Specialist',
-    image: 'https://images.unsplash.com/photo-1594824476967-48c8b964273f?w=400&q=80',
-    bio: 'Attorney-at-law with 12+ years specialising in property law, title deeds, and foreign investment.',
-  },
-];
-
 const values = [
   { icon: Award, title: 'Excellence', description: 'We pursue excellence in every project, holding ourselves to the highest standards of quality and professionalism.' },
   { icon: Globe, title: 'Global Perspective', description: 'International thinking combined with deep local expertise — the best of both worlds for our clients.' },
@@ -49,7 +22,12 @@ const About: React.FC = () => {
   const profileLang = isHebrew && !i18n.getResource('he', 'translation', 'about.profileTitle') ? 'en' : undefined;
   const headerImage = usePageImage('about', 'header');
   const storyImage = usePageImage('about', 'story');
-  const teamImages = [usePageImage('about', 'team0'), usePageImage('about', 'team1'), usePageImage('about', 'team2'), usePageImage('about', 'team3')];
+  const chairmanImage = usePageImage('about', 'chairman');
+  const ownerImage = usePageImage('about', 'owner');
+  const leaders = [
+    { role: 'chairman', image: chairmanImage, company: t('about.officeCompany') },
+    { role: 'owner', image: ownerImage },
+  ];
   return (
     <>
       <title>{`${t('about.title')} — Paradise Global Leisures`}</title>
@@ -152,8 +130,31 @@ const About: React.FC = () => {
         </div>
       </section>
 
-      {/* Team */}
+      {/* Leadership */}
       <section className="section-padding bg-beige-50">
+        <div className="container-custom">
+          <SectionHeader title={t('about.leadership.title')} centered />
+          <div className="mx-auto mt-12 grid max-w-2xl grid-cols-1 gap-8 sm:grid-cols-2">
+            {leaders.map(({ role, image, company }) => (
+              <figure key={role} className="mx-auto w-full max-w-xs text-center">
+                <img
+                  src={image}
+                  alt=""
+                  loading="lazy"
+                  className="aspect-[3/4] w-full rounded-sm object-cover shadow-card"
+                />
+                <figcaption className="mt-4">
+                  <h3 className="font-serif text-lg font-semibold text-navy-900">{t(`about.leadership.${role}`)}</h3>
+                  {company && <p className="mt-1 text-sm text-navy-600" dir="ltr">{company}</p>}
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Service divisions */}
+      <section className="section-padding bg-white">
         <div className="container-custom">
           <SectionHeader
             title={t('about.team')}
@@ -161,20 +162,12 @@ const About: React.FC = () => {
             centered
           />
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-12">
-            {teamMembers.map((member, index) => (
-              <div key={member.name} className="group text-center">
-                <div className="relative overflow-hidden rounded-sm mb-4 shadow-card">
-                  <img
-                    src={teamImages[index] ?? member.image}
-                    alt={member.name}
-                    className="w-full h-64 object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-navy-900/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                </div>
+            {[0, 1, 2, 3].map((index) => (
+              <article key={index} className="rounded-sm border border-beige-200 bg-white p-6 text-center shadow-card">
                 <h3 className="font-serif font-semibold text-navy-900 text-lg">{t(`about.teamList.${index}.name`)}</h3>
                 <p className="text-gold-600 text-sm font-medium mb-2">{t(`about.teamList.${index}.role`)}</p>
                 <p className="text-navy-500 text-xs leading-relaxed">{t(`about.teamList.${index}.bio`)}</p>
-              </div>
+              </article>
             ))}
           </div>
         </div>
