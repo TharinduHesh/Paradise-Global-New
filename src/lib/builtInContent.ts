@@ -29,7 +29,7 @@ const homepageHighlights: Record<string, string[]> = {
   'legal-consultation': ['Title deed & due diligence', 'Sale & purchase agreements', 'Foreign ownership advisory', 'Lease agreement drafting'],
   construction: ['New villa & house construction', 'Commercial & hospitality builds', 'Renovation & extension projects', 'Quality assurance & inspections'],
 };
-const homepageLinks: Record<string, string> = { 'real-estate': '/properties', hospitality: '/destinations' };
+const homepageLinks: Record<string, string> = { 'real-estate': '/properties', hospitality: '/hospitality' };
 
 const serviceItems = services.map((service) => ({
   slug: service.slug,

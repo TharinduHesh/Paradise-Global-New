@@ -6,7 +6,7 @@ import Badge from '../ui/Badge';
 import { useTranslation } from 'react-i18next';
 import { getLocalizedText } from '../../lib/localizedContent';
 import { fillHebrew } from '../../lib/hebrewFallback';
-import { landUnitLabel, placeLine, propertyTypeLabel, rentPeriodLabel } from '../../lib/propertyLabels';
+import { landUnitLabel, placeLine, placeName, propertyCover, propertyTypeLabel, rentPeriodLabel, shortSummary } from '../../lib/propertyLabels';
 import { useCompany, whatsappHref } from '../../lib/siteContent';
 
 interface PropertyCardProps {
@@ -20,6 +20,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property: record }) => {
   // Listings still carrying the original English get the original Hebrew where theirs is missing.
   const property = fillHebrew('property', record.slug, record);
   const localizedName = getLocalizedText(property.name, property.name_he);
+  const summary = shortSummary(getLocalizedText(property.shortDescription ?? '', property.shortDescription_he), getLocalizedText(property.description ?? '', property.description_he));
 
   const formatPrice = (property: Property): string => {
     if (property.priceUnit === 'USD') {
@@ -39,11 +40,18 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property: record }) => {
   const fallbackImage = `https://images.unsplash.com/photo-1523217582562-09d0def993a6?w=800&q=80`;
 
   return (
-    <div className="lux-card group h-full bg-white rounded-sm shadow-card overflow-hidden border border-beige-200">
+    <div className="lux-card group flex h-full flex-col bg-white rounded-sm shadow-card overflow-hidden border border-beige-200">
+      {/* District and category */}
+      <div className="flex items-center justify-between gap-3 border-b border-beige-200 px-5 py-2.5">
+        <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-navy-700"><MapPin size={13} className="text-gold-500" aria-hidden="true" />{placeName(t, property.district) || placeName(t, property.location)}</p>
+        <span className={`text-xs font-semibold ${property.status === 'available' ? 'text-green-700' : 'text-red-700'}`}>
+          {property.status === 'sold' ? t('property.sold') : property.status === 'rented' ? t('property.rented') : t('property.available')}
+        </span>
+      </div>
       {/* Image */}
       <div className="relative overflow-hidden h-56">
         <img
-          src={imgError ? fallbackImage : property.image}
+          src={imgError || !propertyCover(property) ? fallbackImage : propertyCover(property)}
           alt={localizedName}
           loading="lazy"
           decoding="async"
@@ -88,7 +96,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property: record }) => {
       </div>
 
       {/* Content */}
-      <div className="p-5">
+      <div className="flex flex-1 flex-col p-5">
         {/* Price */}
         <div className="flex items-start justify-between mb-2">
           <div>
@@ -102,10 +110,11 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property: record }) => {
         </h3>
 
         {/* Location */}
-        <p className="flex items-center gap-1.5 text-navy-500 text-sm mb-4">
+        <p className="flex items-center gap-1.5 text-navy-500 text-sm mb-3">
           <MapPin size={13} className="text-gold-500 flex-shrink-0" />
           {placeLine(t, property.location, property.district)}
         </p>
+        {summary && <p className="mb-4 line-clamp-2 text-sm leading-relaxed text-navy-600">{summary}</p>}
 
         {/* Stats */}
         {(property.bedrooms > 0 || property.landSize > 0) && (
@@ -130,12 +139,12 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property: record }) => {
         )}
 
         {/* Actions */}
-        <div className="flex gap-2">
+        <div className="mt-auto flex gap-2">
           <Link
             to={`/properties/${property.slug}`}
             className="flex-1 btn-navy text-sm py-2.5 justify-center"
           >
-            {t('property.viewDetails')} <ArrowRight size={14} />
+            {t('property.seeMore')} <ArrowRight size={14} className="rtl:rotate-180" />
           </Link>
           <a
             href={whatsappHref(company.whatsapp, `I'm interested in ${localizedName} in ${property.location}`)}

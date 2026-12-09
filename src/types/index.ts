@@ -7,8 +7,9 @@ export interface Property {
   price: number;
   priceUnit: 'LKR' | 'USD';
   priceType: 'sale' | 'rent';
-  rentPeriod?: 'night' | 'month';
-  propertyType: 'Villa' | 'House' | 'Land' | 'Apartment' | 'Commercial' | 'Hotel';
+  rentPeriod?: 'night' | 'week' | 'month';
+  /** Villa and Hotel are older values, shown as House and Commercial (see propertyCategory). */
+  propertyType: 'Villa' | 'House' | 'Land' | 'Apartment' | 'Commercial' | 'Hotel' | 'Other';
   bedrooms: number;
   bathrooms: number;
   landSize: number;
@@ -26,6 +27,9 @@ export interface Property {
   name_he?: string;
   description_he?: string;
   features_he?: string[];
+  shortDescription?: string;
+  shortDescription_he?: string;
+  mapUrl?: string;
 }
 
 // Service Types

@@ -14,6 +14,9 @@ export const pageImageDefaults: Record<string, Record<string, { label: string; u
     chairman: { label: 'Chairman photo', url: '/leadership-chairman.jpg' },
     owner: { label: 'Owner photo', url: '/leadership-owner.jpg' },
   },
+  hospitality: {
+    header: { label: 'Page header background', url: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1920&q=80' },
+  },
   services: {
     header: { label: 'Page header background', url: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=1920&q=80' },
   },

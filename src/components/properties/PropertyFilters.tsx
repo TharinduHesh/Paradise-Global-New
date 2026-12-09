@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ChevronDown, SlidersHorizontal, X, Waves } from 'lucide-react';
 import type { PropertyFilters as FiltersType } from '../../types';
 import { useTranslation } from 'react-i18next';
+import { propertyCategories } from '../../lib/listingRules';
 
 interface PropertyFiltersProps {
   filters: FiltersType;
@@ -10,7 +11,7 @@ interface PropertyFiltersProps {
 }
 
 const locations = ['All Locations', 'Galle', 'Unawatuna', 'Weligama', 'Mirissa', 'Hiriketiya', 'Tangalle', 'Matara', 'Dikwella'];
-const propertyTypes = ['All Types', 'Villa', 'House', 'Land', 'Apartment', 'Commercial', 'Hotel'];
+const propertyTypes = ['All Types', ...propertyCategories];
 const bedroomOptions = ['Any', '1', '2', '3', '4', '5+'];
 
 const PropertyFilters: React.FC<PropertyFiltersProps> = ({ filters, onChange, onReset }) => {

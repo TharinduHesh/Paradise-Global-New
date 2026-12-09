@@ -6,7 +6,7 @@ import { expect, test } from '../fixtures/browser';
 
 const property = properties[0];
 const paths = [
-  '/', '/about', '/services', '/properties', '/destinations', '/projects', '/contact',
+  '/', '/about', '/services', '/properties', '/destinations', '/hospitality', '/projects', '/contact',
   '/reviews', '/privacy-policy', '/terms-of-service', '/unknown-audit-page',
   ...services.map(({ slug }) => '/services/' + slug), '/services/architectural-support',
   ...properties.map(({ slug }) => '/properties/' + slug),

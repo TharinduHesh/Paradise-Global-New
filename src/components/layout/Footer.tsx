@@ -65,7 +65,7 @@ const Footer: React.FC = () => {
                 { label: 'Paradise Real Estate', href: '/properties' },
                 { label: 'Paradise Development Solutions', href: '/services/plan-approvals' },
                 { label: 'Paradise Property Care', href: '/services/property-management' },
-                { label: 'Paradise Hospitality Collection', href: '/destinations' },
+                { label: 'Paradise Hospitality Collection', href: '/hospitality' },
                 { label: 'Paradise Legal Solutions', href: '/services/legal-consultation' },
                 { label: 'Paradise Design & Construction', href: '/services/construction' },
               ].map((item) => (
