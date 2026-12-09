@@ -27,7 +27,7 @@ const ListingPreview: React.FC<{ type: string; title: string; slug: string; data
         <div className="space-y-10 p-6">
           <section>
             <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-slate-500">Listing card</h3>
-            <div className="max-w-sm">
+            <div className={hospitality ? '' : 'max-w-sm'}>
               {hospitality && <HospitalityCard listing={hospitality} preview />}
               {property && <div className="pointer-events-none"><PropertyCard property={property} /></div>}
             </div>

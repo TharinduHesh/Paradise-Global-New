@@ -22,19 +22,19 @@ const Hospitality: React.FC = () => {
     <>
       <title>{`${t('hospitalityPage.title')} — Paradise Global Leisures`}</title>
       <div data-page-header className="relative overflow-hidden bg-navy-900 pb-20 pt-32">
-        {headerImage && <div className="absolute inset-0 bg-cover bg-center opacity-25" style={{ backgroundImage: `url('${headerImage}')` }} />}
-        <div className="container-custom relative">
+        {headerImage && <div className="absolute inset-0 bg-cover bg-center opacity-20" style={{ backgroundImage: `url('${headerImage}')` }} />}
+        <div className="container-custom relative text-center">
           <p className="mb-3 text-sm font-medium uppercase tracking-widest text-gold-400">{t('hospitalityPage.eyebrow')}</p>
           <h1 className="mb-4 font-serif text-4xl font-bold text-white md:text-5xl">{t('hospitalityPage.title')}</h1>
-          <div className="gold-divider-left" />
-          <p className="mt-5 max-w-2xl text-lg text-white/70">{t('hospitalityPage.subtitle')}</p>
+          <div className="gold-divider" />
+          <p className="mx-auto mt-5 max-w-2xl text-lg text-white/70">{t('hospitalityPage.subtitle')}</p>
         </div>
       </div>
 
       <section className="section-padding bg-beige-50">
         <div className="container-custom">
           {categories.length > 1 && (
-            <div className="mb-8 flex flex-wrap gap-2" role="group" aria-label={t('hospitalityPage.filterLabel')}>
+            <div className="mb-10 flex flex-wrap justify-center gap-2" role="group" aria-label={t('hospitalityPage.filterLabel')}>
               {['', ...categories].map((value) => (
                 <button key={value || 'all'} type="button" onClick={() => setCategory(value)} aria-pressed={category === value}
                   className={`rounded-sm border px-4 py-2 text-sm font-semibold transition ${category === value ? 'border-navy-900 bg-navy-900 text-white' : 'border-beige-300 bg-white text-navy-700 hover:border-gold-400'}`}>
@@ -45,8 +45,8 @@ const Hospitality: React.FC = () => {
           )}
 
           {visible.length > 0 ? (
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {visible.map((listing) => <HospitalityCard key={listing.id} listing={listing} />)}
+            <div className="grid grid-cols-1 gap-16">
+              {visible.map((listing, index) => <HospitalityCard key={listing.id} listing={listing} reverse={index % 2 === 1} />)}
             </div>
           ) : (
             <div className="py-20 text-center">
