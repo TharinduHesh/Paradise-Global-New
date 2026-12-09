@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowDown, ArrowLeft, ArrowUp, ImageOff, Plus, RotateCcw, Search } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, ExternalLink, Eye, ImageOff, Plus, RotateCcw, Search } from 'lucide-react';
 import { api } from '../lib/adminApi';
 import { Header } from '../components/admin/adminUi';
 import { inputClass } from '../components/admin/fields';
@@ -8,6 +8,9 @@ import { translateToHebrew } from '../components/admin/autoTranslate';
 import { websiteSections } from '../lib/adminAccess';
 import { blankValue, contentSchemas, slugify, type FieldDef, type TypeSchema } from '../lib/contentSchemas';
 import { originalImages, originalText, textGroups, type FlatText, type TextGroup, type TextOverrides } from '../lib/siteText';
+import { GalleryField, RoomsField } from '../components/admin/ListingFields';
+import ListingPreview from '../components/admin/ListingPreview';
+import { HOSPITALITY_MAX_ROOMS, listingProblem, propertyCategories, propertyCategory, type Room } from '../lib/listingRules';
 
 type ContentItem = { id: string; content_type: string; slug: string; title: string; data_json: string; is_published: number; sort_order: number };
 type Data = Record<string, unknown>;
@@ -16,9 +19,10 @@ const typeLabels: Record<string, string> = { page: 'Pages', translation: 'Site-w
 const typeLabel = (type: string) => contentSchemas[type]?.label ?? typeLabels[type] ?? type;
 
 const typeNotes: Record<string, string> = {
-  property: 'Every property on the website is listed here. Unpublished properties are hidden from the website.',
+  property: 'Real estate for sale or rent: land, houses, apartments, commercial and other properties. Hotels, villas and resorts we operate belong in the Hospitality Collection. Unpublished properties are hidden from the website.',
   service: 'Every service and division on the website. Inactive services are hidden from the homepage and services pages. Use the arrows to change their order.',
-  destination: 'The destinations shown in the Hospitality Collection, on the homepage and in the footer.',
+  hospitality: 'Villas, resorts and hotels operated by Paradise Global Leisures, shown on the Hospitality Collection page. Keep real estate for sale or rent in Property Listings. A listing needs a district, address, short description, at least one image and its Booking.com link before it can be published.',
+  destination: 'The destinations shown on the homepage, in the footer and on the /destinations page.',
   project: 'Projects shown on the /projects page.',
   testimonial: 'Published testimonials appear on the homepage. The section stays hidden until at least one is published.',
   media: 'A catalogue of the images used on the website. To change an image on the website, edit the page or record that uses it; removing an image from this library does not remove it from those pages.',
@@ -67,6 +71,12 @@ const draftFrom = (item: ContentItem, schema: TypeSchema): Draft => {
   const data = parseData(item);
   const json = Object.fromEntries(schema.fields.filter((field) => field.kind === 'json')
     .map((field) => [field.key, data[field.key] === undefined ? '' : JSON.stringify(data[field.key], null, 2)]));
+  if (item.content_type === 'property') {
+    // Older listings: Villa/Hotel become House/Commercial, and a separate main image joins the gallery as its cover.
+    if (!(propertyCategories as readonly unknown[]).includes(data.propertyType)) data.propertyType = propertyCategory(data.propertyType);
+    const images = Array.isArray(data.images) ? data.images.map(String) : [];
+    if (typeof data.image === 'string' && data.image.trim() && !images.includes(data.image)) data.images = [data.image, ...images];
+  }
   return { id: item.id, title: item.title, slug: item.slug, slugTouched: true, data, json, isPublished: Boolean(item.is_published) };
 };
 
@@ -83,6 +93,14 @@ const fillHebrew = async (schema: TypeSchema, data: Data, previous: Data) => {
   const jobs: { field: FieldDef; texts: string[] }[] = [];
   for (const field of schema.fields.filter((entry) => entry.hebrew)) {
     const source = data[sourceKey(field)];
+    if (field.kind === 'rooms') {
+      // Each room's name, beds and details are translated; the Hebrew rooms keep the English order.
+      const rooms = Array.isArray(source) ? source as Room[] : [];
+      if (!rooms.length) { delete data[field.key]; continue; }
+      if (JSON.stringify(source) === JSON.stringify(previous[sourceKey(field)]) && !isBlank(previous[field.key])) { data[field.key] = previous[field.key]; continue; }
+      jobs.push({ field, texts: rooms.flatMap((room) => [room.name, room.beds ?? '', room.description ?? '']) });
+      continue;
+    }
     if (isBlank(source)) {
       if (field.kind === 'list') data[field.key] = [];
       else delete data[field.key];
@@ -95,11 +113,17 @@ const fillHebrew = async (schema: TypeSchema, data: Data, previous: Data) => {
     jobs.push({ field, texts: Array.isArray(source) ? source.map(String) : [String(source)] });
   }
   if (!jobs.length) return;
-  const translated = await translateToHebrew(jobs.flatMap((job) => job.texts));
+  // Blank texts (e.g. a room without details) are not sent for translation.
+  const toTranslate = jobs.flatMap((job) => job.texts).filter((text) => text.trim());
+  const translated = toTranslate.length ? await translateToHebrew(toTranslate) : [];
   let position = 0;
+  const next = (text: string) => (text.trim() ? (translated[position++] ?? '').trim() : '');
   for (const { field, texts } of jobs) {
-    const hebrew = translated.slice(position, position += texts.length).map((text) => text.trim());
-    data[field.key] = field.kind === 'list' ? hebrew : hebrew[0];
+    const hebrew = texts.map(next);
+    if (field.kind === 'rooms') {
+      const rooms = data[sourceKey(field)] as Room[];
+      data[field.key] = rooms.map((room, index) => ({ ...room, name: hebrew[index * 3], beds: hebrew[index * 3 + 1], description: hebrew[index * 3 + 2] }));
+    } else data[field.key] = field.kind === 'list' ? hebrew : hebrew[0];
   }
 };
 
@@ -110,6 +134,7 @@ const RecordManager: React.FC<{ type: string; schema: TypeSchema }> = ({ type, s
   const [query, setQuery] = useState('');
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
+  const [previewing, setPreviewing] = useState(false);
   const [published, draftLabel, publishAction, unpublishAction] = schema.publishLabels;
 
   const load = () => api<{ items: ContentItem[] }>(`content?type=${type}`)
@@ -148,10 +173,17 @@ const RecordManager: React.FC<{ type: string; schema: TypeSchema }> = ({ type, s
         const text = draft.json[field.key]?.trim() ?? '';
         if (!text) { delete data[field.key]; continue; }
         try { data[field.key] = JSON.parse(text); } catch { alert(`${field.label} is not valid JSON.`); return; }
-      } else if (field.kind === 'list' || field.kind === 'images') {
+      } else if (field.kind === 'list' || field.kind === 'images' || field.kind === 'gallery') {
         data[field.key] = (Array.isArray(value) ? value : []).map((entry) => String(entry).trim()).filter(Boolean);
+      } else if (field.kind === 'rooms') {
+        if (field.hebrew) continue;
+        data[field.key] = (Array.isArray(value) ? value as Room[] : []).map((room) => ({
+          name: String(room.name ?? '').trim(), beds: String(room.beds ?? '').trim(), size: String(room.size ?? '').trim(),
+          description: String(room.description ?? '').trim(), ...(room.guests ? { guests: Number(room.guests) } : {}),
+        })).filter((room) => room.name || room.description);
       } else if (typeof value === 'string') {
         data[field.key] = value.trim();
+        if (field.max && String(data[field.key]).length > field.max) { alert(`${field.label} must be ${field.max} characters or fewer.`); return; }
         if (field.optional && !data[field.key]) delete data[field.key];
       } else if (value === undefined || (typeof value === 'number' && Number.isNaN(value))) {
         delete data[field.key];
@@ -159,6 +191,10 @@ const RecordManager: React.FC<{ type: string; schema: TypeSchema }> = ({ type, s
     }
     data.slug = slug;
     data[schema.titleField] = draft.title.trim();
+    // The cover (first gallery image) is also kept as `image`, which older parts of the website read.
+    if (type === 'property') data.image = Array.isArray(data.images) && data.images.length ? data.images[0] : '';
+    const problem = listingProblem(type, data, draft.isPublished);
+    if (problem) { alert(problem); return; }
     const existing = items.find((item) => item.id === draft.id);
     const sortOrder = existing?.sort_order ?? items.reduce((max, item) => Math.max(max, item.sort_order), 0) + 1;
     setSaving(true);
@@ -210,6 +246,7 @@ const RecordManager: React.FC<{ type: string; schema: TypeSchema }> = ({ type, s
                 <button aria-label={`Move ${item.title} up`} disabled={index === 0} onClick={() => move(item, -1)} className="rounded-lg bg-slate-100 p-2 text-slate-600 disabled:opacity-30"><ArrowUp size={14} /></button>
                 <button aria-label={`Move ${item.title} down`} disabled={index === items.length - 1} onClick={() => move(item, 1)} className="rounded-lg bg-slate-100 p-2 text-slate-600 disabled:opacity-30"><ArrowDown size={14} /></button>
               </>}
+              {schema.publicPath && item.is_published ? <a href={`${schema.publicPath}/${item.slug}`} target="_blank" rel="noopener noreferrer" aria-label={`View ${item.title} on the website`} className="rounded-lg bg-slate-100 p-2 text-slate-600"><ExternalLink size={14} /></a> : null}
               <button onClick={() => setDraft(draftFrom(item, schema))} className="rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700">Edit</button>
               <button onClick={() => void run(() => api('content/publish', { method: 'POST', body: JSON.stringify({ id: item.id, published: !item.is_published }) }))}
                 className={`rounded-lg px-3 py-2 text-xs font-semibold ${item.is_published ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'}`}>{item.is_published ? unpublishAction : publishAction}</button>
@@ -232,18 +269,48 @@ const RecordManager: React.FC<{ type: string; schema: TypeSchema }> = ({ type, s
         <FieldShell label="URL slug" help="Lower-case words separated by hyphens. Used in the page address.">
           <input className={inputClass} required value={draft.slug} onChange={(event) => setDraft({ ...draft, slug: event.target.value, slugTouched: true })} onBlur={() => setDraft({ ...draft, slug: slugify(draft.slug) })} />
         </FieldShell>
-        {schema.fields.filter((field) => !field.hebrew).map((field) => <FieldInput key={field.key} field={field}
-          value={field.kind === 'json' ? draft.json[field.key] ?? '' : draft.data[field.key]}
-          onChange={(value) => setDraft(field.kind === 'json' ? { ...draft, json: { ...draft.json, [field.key]: String(value) } } : { ...draft, data: { ...draft.data, [field.key]: value } })} />)}
+        {sectionsOf(schema).map(({ section, fields }) => {
+          const inputs = fields.map((field) => {
+            const setValue = (value: unknown) => setDraft((current) => current && (field.kind === 'json' ? { ...current, json: { ...current.json, [field.key]: String(value) } } : { ...current, data: { ...current.data, [field.key]: value } }));
+            if (field.kind === 'gallery') {
+              const carouselKey = field.carouselKey;
+              return <GalleryField key={field.key} label={field.label} help={field.help} max={field.max ?? 8}
+                images={Array.isArray(draft.data[field.key]) ? (draft.data[field.key] as unknown[]).map(String).filter(Boolean) : []} onChange={setValue}
+                carousel={carouselKey ? {
+                  max: field.carouselMax ?? 5,
+                  selected: Array.isArray(draft.data[carouselKey]) ? (draft.data[carouselKey] as unknown[]).map(String) : [],
+                  onChange: (selected) => setDraft((current) => current && { ...current, data: { ...current.data, [carouselKey]: selected } }),
+                } : undefined} />;
+            }
+            if (field.kind === 'rooms') return <RoomsField key={field.key} label={field.label} max={HOSPITALITY_MAX_ROOMS} rooms={Array.isArray(draft.data[field.key]) ? draft.data[field.key] as Room[] : []} onChange={setValue} />;
+            return <FieldInput key={field.key} field={field} value={field.kind === 'json' ? draft.json[field.key] ?? '' : draft.data[field.key]} onChange={setValue} />;
+          });
+          return section
+            ? <fieldset key={section} className="space-y-4 rounded-lg border border-slate-200 p-4"><legend className="px-1 text-sm font-semibold text-[#0a1628]">{section}</legend>{inputs}</fieldset>
+            : <React.Fragment key="general">{inputs}</React.Fragment>;
+        })}
         <label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={draft.isPublished} onChange={(event) => setDraft({ ...draft, isPublished: event.target.checked })} /> {published} on the website</label>
         {schema.fields.some((field) => field.hebrew) && <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-500">Write in English only. The Hebrew website is translated automatically when you save.</p>}
+        {schema.preview && <button type="button" onClick={() => setPreviewing(true)} className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"><Eye size={16} /> Preview listing</button>}
         <div className="flex gap-2 border-t border-slate-100 pt-4">
           <button disabled={saving} className="flex-1 rounded-lg bg-[#c9a84c] px-4 py-3 font-semibold text-white hover:bg-[#b8912e] disabled:opacity-60">{saving ? 'Translating & saving…' : draft.id ? 'Save changes' : `Add ${schema.singular}`}</button>
           <button type="button" onClick={() => setDraft(null)} className="rounded-lg bg-slate-100 px-4 py-3 text-sm font-semibold text-slate-700">Cancel</button>
         </div>
       </div>
+      {previewing && <ListingPreview type={type} title={draft.title.trim() || 'Untitled'} slug={slugify(draft.slug) || 'preview'} data={draft.data} onClose={() => setPreviewing(false)} />}
     </form> : <div className="hidden h-fit rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-400 xl:block">Select <b>Edit</b> on any {schema.singular}, or <b>Add {schema.singular}</b> to create a new one.</div>}
   </div>;
+};
+
+/** The editable (English) fields grouped into form sections, in the order each section first appears. */
+const sectionsOf = (schema: TypeSchema) => {
+  const groups: { section: string; fields: FieldDef[] }[] = [];
+  for (const field of schema.fields.filter((entry) => !entry.hebrew)) {
+    const section = field.section ?? '';
+    const group = groups.find((entry) => entry.section === section);
+    if (group) group.fields.push(field); else groups.push({ section, fields: [field] });
+  }
+  return groups;
 };
 
 const FieldShell: React.FC<{ label: string; help?: string; children: React.ReactNode }> = ({ label, help, children }) => (
@@ -272,7 +339,10 @@ const FieldInput: React.FC<{ field: FieldDef; value: unknown; onChange: (value: 
         {field.options?.map((option) => <option key={option} value={option}>{option || '— none —'}</option>)}
       </select></FieldShell>;
     case 'textarea':
-      return <FieldShell label={field.label} help={field.help}><textarea dir={dir} className={`${inputClass} min-h-28`} value={text} onChange={(event) => onChange(event.target.value)} /></FieldShell>;
+      return <FieldShell label={field.label} help={field.help}><textarea dir={dir} className={`${inputClass} min-h-28`} value={text} maxLength={field.max} onChange={(event) => onChange(event.target.value)} />
+        {field.max && <span className={`mt-1 block text-end text-[11px] ${text.length > field.max * 0.9 ? 'text-amber-700' : 'text-slate-400'}`}>{text.length} / {field.max}</span>}</FieldShell>;
+    case 'url':
+      return <FieldShell label={field.label} help={field.help}><input type="url" inputMode="url" className={inputClass} value={text} placeholder={field.placeholder} onChange={(event) => onChange(event.target.value)} /></FieldShell>;
     case 'list': {
       const lines = Array.isArray(value) ? value.map(String) : [];
       return <FieldShell label={field.label} help={field.help ?? 'One item per line.'}><textarea dir={dir} className={`${inputClass} min-h-28`} value={lines.join('\n')} onChange={(event) => onChange(event.target.value.split('\n'))} /></FieldShell>;

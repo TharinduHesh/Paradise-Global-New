@@ -7,6 +7,8 @@ import { manageReviews } from '../../_lib/adminReviews';
 import { validateTurnstile } from '../../_lib/turnstile';
 import { createLoginChallenge, openLoginEnvelope } from '../../_lib/loginEnvelope';
 import { MAX_TEXT_LENGTH, MAX_TEXTS, translateToHebrew } from '../../_lib/translate';
+import { ensureMediaTable, mediaUrl, validateUpload, type UploadBody } from '../../_lib/media';
+import { listingProblem } from '../../../src/lib/listingRules';
 import {
   AdminContext, AdminEnv, AdminUser, clearSession, createSession, csrfTokenFor, error, getCookie, hashPassword, hasValidCsrfToken, logActivity,
   randomId, readJson, sha256, verifyPassword, withAuth, json, cookie, SESSION_COOKIE, SESSION_SECONDS,
@@ -261,6 +263,8 @@ export const onRequest = async (context: { request: Request; env: AdminEnv }) =>
     if (path === 'content' && context.request.method === 'POST') {
       const body = await readJson<ContentBody>(context.request);
       if (!body?.contentType || !body.slug || !body.title || !body.data) return error('Content type, slug, title, and data are required.');
+      const problem = listingProblem(body.contentType, body.data, Boolean(body.isPublished));
+      if (problem) return error(problem);
       const id = body.id ?? randomId();
       await context.env.DB.prepare(`INSERT INTO content_items (id, content_type, slug, title, data_json, sort_order, is_published) VALUES (?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET content_type = ?, slug = ?, title = ?, data_json = ?, sort_order = ?, is_published = ?, updated_at = datetime('now')`)
@@ -298,8 +302,38 @@ export const onRequest = async (context: { request: Request; env: AdminEnv }) =>
     if (path === 'content/publish' && context.request.method === 'POST') {
       const body = await readJson<{ id: string; published: boolean }>(context.request);
       if (!body?.id) return error('Content id is required.');
+      if (body.published) {
+        const record = await context.env.DB.prepare('SELECT content_type, data_json FROM content_items WHERE id = ?').bind(body.id).first<{ content_type: string; data_json: string }>();
+        if (!record) return error('Content item not found.', 404);
+        const problem = listingProblem(record.content_type, JSON.parse(record.data_json) as Record<string, unknown>, true);
+        if (problem) return error(problem);
+      }
       await context.env.DB.prepare("UPDATE content_items SET is_published = ?, updated_at = datetime('now') WHERE id = ?").bind(body.published ? 1 : 0, body.id).run();
       await logActivity(context.env, user.id, body.published ? 'publish' : 'unpublish', 'content', body.id);
+      return json({ ok: true });
+    }
+    if (path === 'media' && method === 'GET') {
+      await ensureMediaTable(context.env.DB);
+      const result = await context.env.DB.prepare('SELECT id, filename, content_type, size, width, height, created_at FROM media_files ORDER BY created_at DESC LIMIT 500').all();
+      return json({ items: result.results.map((item) => ({ ...item, url: mediaUrl(String(item.id)) })) });
+    }
+    if (path === 'media' && method === 'POST') {
+      const upload = validateUpload(await readJson<UploadBody>(context.request));
+      if (typeof upload === 'string') return error(upload);
+      await ensureMediaTable(context.env.DB);
+      const id = randomId();
+      await context.env.DB.prepare('INSERT INTO media_files (id, filename, content_type, size, width, height, data_base64, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(id, upload.filename, upload.contentType, upload.size, upload.width, upload.height, upload.data, user.id).run();
+      await logActivity(context.env, user.id, 'upload', 'media', id, { filename: upload.filename, size: upload.size });
+      return json({ id, url: mediaUrl(id), filename: upload.filename, size: upload.size, width: upload.width, height: upload.height });
+    }
+    if (path.startsWith('media/') && method === 'DELETE') {
+      const id = path.split('/')[1];
+      await ensureMediaTable(context.env.DB);
+      const existing = await context.env.DB.prepare('SELECT filename FROM media_files WHERE id = ?').bind(id).first<{ filename: string }>();
+      if (!existing) return error('Image not found.', 404);
+      await context.env.DB.prepare('DELETE FROM media_files WHERE id = ?').bind(id).run();
+      await logActivity(context.env, user.id, 'delete', 'media', id, { filename: existing.filename });
       return json({ ok: true });
     }
     if (path === 'settings' && context.request.method === 'GET') {

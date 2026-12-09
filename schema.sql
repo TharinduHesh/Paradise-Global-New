@@ -144,3 +144,15 @@ CREATE TABLE IF NOT EXISTS review_moderation_tokens (
 
 CREATE INDEX IF NOT EXISTS idx_review_moderation_tokens_review ON review_moderation_tokens(review_id);
 CREATE INDEX IF NOT EXISTS idx_review_moderation_tokens_expiry ON review_moderation_tokens(expires_at);
+
+CREATE TABLE IF NOT EXISTS media_files (
+  id TEXT PRIMARY KEY,
+  filename TEXT NOT NULL,
+  content_type TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  width INTEGER NOT NULL DEFAULT 0,
+  height INTEGER NOT NULL DEFAULT 0,
+  data_base64 TEXT NOT NULL,
+  created_by TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);

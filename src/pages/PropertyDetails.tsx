@@ -3,7 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import {
   MapPin, Bed, Bath, Square, ArrowLeft, ArrowRight,
   CheckCircle, MessageCircle, Phone, Waves,
-  Home, Calendar
+  Home, Calendar, ExternalLink
 } from 'lucide-react';
 import { properties as staticProperties } from '../data/properties';
 import { phoneHref, phoneNumbers, useCompany, whatsappHref } from '../lib/siteContent';
@@ -16,7 +16,8 @@ import { EASE_INOUT, EASE_LUXE } from '../lib/motion';
 import { useTranslation } from 'react-i18next';
 import { getLocalizedList, getLocalizedText } from '../lib/localizedContent';
 import { fillHebrew } from '../lib/hebrewFallback';
-import { landUnitLabel, placeName, propertyTypeLabel, rentPeriodLabel } from '../lib/propertyLabels';
+import { landUnitLabel, placeName, propertyCover, propertyTypeLabel, rentPeriodLabel } from '../lib/propertyLabels';
+import { mapEmbedUrl } from '../lib/listingRules';
 
 const PropertyDetails: React.FC = () => {
   const { t } = useTranslation();
@@ -43,9 +44,10 @@ const PropertyDetails: React.FC = () => {
   const localizedDescription = getLocalizedText(property.description, property.description_he);
   const localizedFeatures = getLocalizedList(property.features, property.features_he);
 
-  const allImages = property.images && property.images.length > 0
-    ? property.images
-    : [property.image];
+  const gallery = (property.images ?? []).filter((image) => image?.trim());
+  const allImages = gallery.length > 0 ? gallery : [propertyCover(property)].filter(Boolean);
+  const mapEmbed = property.mapUrl ? mapEmbedUrl(property.mapUrl, `${property.location}, ${property.district}, Sri Lanka`) : '';
+  const statusLabel = property.status === 'sold' ? t('property.sold') : property.status === 'rented' ? t('property.rented') : t('property.available');
 
   const formatPrice = (): string => {
     if (property.priceUnit === 'USD') {
@@ -167,9 +169,12 @@ const PropertyDetails: React.FC = () => {
                       {placeName(t, property.location)}, {placeName(t, property.district)}
                     </div>
                   </div>
-                  <div className="flex items-center gap-3 sm:flex-col sm:items-end">
+                  <div className="flex flex-wrap items-center gap-3 sm:flex-col sm:items-end">
                     <p className="font-serif text-gold-600 text-2xl md:text-3xl font-bold">{formatPrice()}</p>
-                    <Badge variant="beige">{propertyTypeLabel(t, property.propertyType)}</Badge>
+                    <div className="flex gap-2">
+                      <Badge variant="beige">{propertyTypeLabel(t, property.propertyType)}</Badge>
+                      <Badge variant={property.status === 'available' ? 'green' : 'red'}>{statusLabel}</Badge>
+                    </div>
                   </div>
                 </div>
 
@@ -233,6 +238,12 @@ const PropertyDetails: React.FC = () => {
               {/* Map Placeholder */}
               <div className="bg-white rounded-sm shadow-card p-6 mb-6">
                 <h2 className="font-serif font-semibold text-navy-900 text-xl mb-4">{t('property.location')}</h2>
+                {mapEmbed ? (
+                  <>
+                    <iframe title={t('hospitality.mapTitle', { name: localizedName })} src={mapEmbed} loading="lazy" referrerPolicy="no-referrer-when-downgrade" className="h-64 w-full rounded-sm border border-beige-200" />
+                    <a href={property.mapUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-gold-700 hover:text-gold-800">{t('hospitality.openMap')} <ExternalLink size={14} /></a>
+                  </>
+                ) : (
                 <div className="h-64 bg-beige-100 rounded-sm flex items-center justify-center border border-beige-200">
                   <div className="text-center">
                     <MapPin size={40} className="text-gold-400 mx-auto mb-3" />
@@ -240,6 +251,7 @@ const PropertyDetails: React.FC = () => {
                     <p className="text-navy-400 text-sm mt-1">{t('property.exactLocation')}</p>
                   </div>
                 </div>
+                )}
               </div>
             </div>
 
@@ -287,7 +299,7 @@ const PropertyDetails: React.FC = () => {
                 {relatedProperties.map((p) => (
                   <div key={p.id} className="lux-card group bg-white rounded-sm shadow-card overflow-hidden border border-beige-200">
                     <div className="relative h-44 overflow-hidden">
-                      <img src={p.image} alt={getLocalizedText(p.name, p.name_he)} loading="lazy" className="lux-zoom w-full h-full object-cover" />
+                      <img src={propertyCover(p)} alt={getLocalizedText(p.name, p.name_he)} loading="lazy" className="lux-zoom w-full h-full object-cover" />
                       <span aria-hidden="true" className="lux-rule absolute inset-x-0 bottom-0 h-0.5 bg-gold-gradient" />
                     </div>
                     <div className="p-4">

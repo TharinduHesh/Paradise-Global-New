@@ -8,6 +8,7 @@ import type { PropertyFilters as FiltersType } from '../types';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'motion/react';
 import { EASE_INOUT, EASE_LUXE } from '../lib/motion';
+import { propertyCategory } from '../lib/listingRules';
 
 const defaultFilters: FiltersType = {
   priceType: 'all',
@@ -34,7 +35,7 @@ const Properties: React.FC = () => {
     return properties.filter((p) => {
       if (filters.priceType !== 'all' && p.priceType !== filters.priceType) return false;
       if (filters.location && !p.location.toLowerCase().includes(filters.location.toLowerCase()) && !p.district.toLowerCase().includes(filters.location.toLowerCase())) return false;
-      if (filters.propertyType && p.propertyType !== filters.propertyType) return false;
+      if (filters.propertyType && propertyCategory(p.propertyType) !== filters.propertyType) return false;
       if (filters.isBeachfront && !p.isBeachfront) return false;
       if (filters.bedrooms) {
         const min = filters.bedrooms === '5+' ? 5 : Number(filters.bedrooms);

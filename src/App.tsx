@@ -20,6 +20,8 @@ const pageModules = {
   PropertyDetails: () => import('./pages/PropertyDetails'),
   ServiceDetail: () => import('./pages/ServiceDetail'),
   Destinations: () => import('./pages/Destinations'),
+  Hospitality: () => import('./pages/Hospitality'),
+  HospitalityDetails: () => import('./pages/HospitalityDetails'),
   Contact: () => import('./pages/Contact'),
   Projects: () => import('./pages/Projects'),
   Reviews: () => import('./pages/Reviews'),
@@ -31,6 +33,8 @@ const Properties = lazy(pageModules.Properties);
 const PropertyDetails = lazy(pageModules.PropertyDetails);
 const ServiceDetail = lazy(pageModules.ServiceDetail);
 const Destinations = lazy(pageModules.Destinations);
+const Hospitality = lazy(pageModules.Hospitality);
+const HospitalityDetails = lazy(pageModules.HospitalityDetails);
 const Contact = lazy(pageModules.Contact);
 const Projects = lazy(pageModules.Projects);
 const Reviews = lazy(pageModules.Reviews);
@@ -43,11 +47,13 @@ const TermsOfService = lazy(() => import('./pages/TermsOfService'));
 const pageModuleAt = (path: string) => {
   if (path.startsWith('/services/')) return pageModules.ServiceDetail;
   if (path.startsWith('/properties/')) return pageModules.PropertyDetails;
+  if (path.startsWith('/hospitality/')) return pageModules.HospitalityDetails;
   switch (path) {
     case '/about': return pageModules.About;
     case '/services': return pageModules.Services;
     case '/properties': return pageModules.Properties;
     case '/destinations': return pageModules.Destinations;
+    case '/hospitality': return pageModules.Hospitality;
     case '/contact': return pageModules.Contact;
     case '/projects': return pageModules.Projects;
     case '/reviews': return pageModules.Reviews;
@@ -71,6 +77,8 @@ const SitePages: React.FC = () => {
         <Route path="/properties" element={<Suspense fallback={null}><Properties /></Suspense>} />
         <Route path="/properties/:slug" element={<Suspense fallback={null}><PropertyDetails /></Suspense>} />
         <Route path="/destinations" element={<Suspense fallback={null}><Destinations /></Suspense>} />
+        <Route path="/hospitality" element={<Suspense fallback={null}><Hospitality /></Suspense>} />
+        <Route path="/hospitality/:slug" element={<Suspense fallback={null}><HospitalityDetails /></Suspense>} />
         <Route path="/contact" element={<Suspense fallback={null}><Contact /></Suspense>} />
         <Route path="/projects" element={<Suspense fallback={null}><Projects /></Suspense>} />
         <Route path="/reviews" element={<Suspense fallback={null}><Reviews /></Suspense>} />

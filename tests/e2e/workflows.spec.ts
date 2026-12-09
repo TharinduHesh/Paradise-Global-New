@@ -216,3 +216,47 @@ test('email rejection keeps a review off the public site', async ({ page, reques
   await expect(page.getByRole('heading', { name: /review.*rejected/i })).toBeVisible();
   expect(await (await request.get('/api/reviews')).text()).not.toContain(name);
 });
+
+test('an admin adds a hospitality listing with an uploaded photo and visitors can book it', async ({ page }) => {
+  const name = 'Audit Lagoon Villa ' + randomUUID().slice(0, 6);
+  const bookingUrl = 'https://www.booking.com/hotel/lk/audit-lagoon-villa.html';
+  // Hebrew translation is unavailable on the test server; save the English anyway.
+  page.on('dialog', (dialog) => void dialog.accept());
+  await signIn(page, 'admin');
+  await page.goto('/admin/hospitality');
+  await page.getByRole('button', { name: 'Add listing' }).click();
+  const form = page.locator('form');
+  await form.getByLabel('Villa, resort or hotel name').fill(name);
+  await form.getByLabel('Category').selectOption('Villa');
+  await form.getByLabel('District').selectOption('Galle');
+  await form.getByLabel('Complete address').fill('12 Lighthouse Street, Galle Fort');
+  await form.getByLabel('Short description (listing card)').fill('A quiet villa beside the lagoon.');
+  await form.getByLabel('Full description (details page)').fill('Three bedrooms around a private pool.');
+  await form.locator('input[type=file]').setInputFiles('public/leadership-owner.jpg');
+  await expect(form.getByText('Cover', { exact: true })).toBeVisible({ timeout: 20_000 });
+  await form.getByRole('button', { name: 'Add room category' }).click();
+  await form.getByLabel('Room 1 name').fill('Garden Suite');
+  await form.getByLabel('Facilities & amenities').fill('Private pool\nFree Wi-Fi');
+  await form.getByLabel('Booking.com link').fill(bookingUrl);
+
+  await form.getByRole('button', { name: 'Preview listing' }).click();
+  const preview = page.getByRole('dialog', { name: 'Preview' });
+  await expect(preview.getByRole('heading', { name })).toHaveCount(2);
+  await preview.getByRole('button', { name: 'Close preview' }).click();
+
+  const saved = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/admin/content' && response.request().method() === 'POST');
+  await form.getByRole('button', { name: 'Add listing' }).click();
+  expect((await saved).status()).toBe(200);
+
+  await page.goto('/hospitality');
+  const card = page.locator('article', { hasText: name });
+  await expect(card.getByText('Galle', { exact: true })).toBeVisible();
+  const book = card.getByRole('link', { name: `Book ${name} on Booking.com (opens in a new tab)` }).last();
+  await expect(book).toHaveAttribute('href', bookingUrl);
+  await expect(book).toHaveAttribute('target', '_blank');
+  await card.getByRole('link', { name: `See More: ${name}` }).click();
+  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Garden Suite' })).toBeVisible();
+  await expect(page.getByText('Free Wi-Fi')).toBeVisible();
+  await expect(page.getByRole('link', { name: `Book ${name} on Booking.com (opens in a new tab)` })).toHaveAttribute('href', bookingUrl);
+});

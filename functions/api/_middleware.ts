@@ -26,6 +26,8 @@ export const onRequest = async ({ request, next }: ApiContext) => {
   headers.set('X-Frame-Options', 'DENY');
   headers.set('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
   headers.set('Referrer-Policy', 'no-referrer');
-  headers.set('Cache-Control', 'no-store');
+  // Uploaded images never change once stored, so they keep their long-lived caching; everything else is never cached.
+  const isMediaFile = request.method === 'GET' && new URL(request.url).pathname.startsWith('/api/media/') && response.ok;
+  if (!isMediaFile) headers.set('Cache-Control', 'no-store');
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 };

@@ -42,7 +42,8 @@ export const viewService = (item: PublishedItem<Record<string, unknown>>): Servi
     details: localized(data, 'details'),
     icon: text(data.icon) || 'FileCheck',
     image: text(data.image),
-    href: text(data.link).trim() || `/services/${item.slug}`,
+    // The Hospitality Collection moved from /destinations to /hospitality; older saved links still point at the old page.
+    href: (text(data.link).trim() === '/destinations' && item.slug === 'hospitality' ? '/hospitality' : text(data.link).trim()) || `/services/${item.slug}`,
     process: Array.isArray(data.process) ? data.process as ProcessStep[] : [],
   };
 };
