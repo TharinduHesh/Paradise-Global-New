@@ -25,7 +25,7 @@ const About: React.FC = () => {
   const chairmanImage = usePageImage('about', 'chairman');
   const ownerImage = usePageImage('about', 'owner');
   const leaders = [
-    { role: 'chairman', image: chairmanImage, company: t('about.officeCompany') },
+    { role: 'chairman', image: chairmanImage },
     { role: 'owner', image: ownerImage },
   ];
   return (
@@ -135,17 +135,17 @@ const About: React.FC = () => {
         <div className="container-custom">
           <SectionHeader title={t('about.leadership.title')} centered />
           <div className="mx-auto mt-12 grid max-w-2xl grid-cols-1 gap-8 sm:grid-cols-2">
-            {leaders.map(({ role, image, company }) => (
+            {leaders.map(({ role, image }) => (
               <figure key={role} className="mx-auto w-full max-w-xs text-center">
                 <img
                   src={image}
                   alt=""
                   loading="lazy"
-                  className="aspect-[3/4] w-full rounded-sm object-cover shadow-card"
+                  className="aspect-square w-full rounded-sm object-cover object-[center_35%] shadow-card"
                 />
                 <figcaption className="mt-4">
                   <h3 className="font-serif text-lg font-semibold text-navy-900">{t(`about.leadership.${role}`)}</h3>
-                  {company && <p className="mt-1 text-sm text-navy-600" dir="ltr">{company}</p>}
+                  <p className="mt-1 text-sm text-navy-600" dir="ltr">{t('about.officeCompany')}</p>
                 </figcaption>
               </figure>
             ))}
